@@ -313,6 +313,12 @@ body {
       <div class="fg"><label>⚧ Sex</label>
         <select id="ntSex"><option value="F">Female / Mujer</option><option value="M">Male / Hombre</option></select>
       </div>
+      <div class="fg"><label>🌍 País</label><select id="ntCountry" onchange="ntFillCities()"></select></div>
+      <div class="fg"><label>📍 Ciudad</label><select id="ntCity" onchange="ntCityChanged()"></select></div>
+      <div class="fg" id="ntLonBox" style="display:none;"><label>Longitud (° E+, O−)</label><input type="number" id="ntLon" step="0.01" value="-71.54"></div>
+      <div class="fg"><label>☀️ Hora solar</label>
+        <label style="display:flex;align-items:center;gap:6px;font-weight:400;"><input type="checkbox" id="ntSolar" checked> Usar hora solar verdadera</label>
+      </div>
       <button class="btn-copy" style="margin-top:8px;" onclick="plotNatal()">🌟 Generate Natal Chart</button>
     </div>
     <div id="ntc"></div>
@@ -1182,12 +1188,80 @@ function sw(t){
   if(t==='nt' && !document.getElementById('ntc').innerHTML) plotNatal();
 }
 
+// ── Birth location (for true solar time) ──
+// País: { tz: UTC offset estándar (meridiano = tz*15), ciudades: [nombre, longitud] }
+const NT_PLACES={
+  'Perú':{tz:-5,c:[['Arequipa',-71.54],['Lima',-77.04],['Cusco',-71.97],['Trujillo',-79.03],['Chiclayo',-79.84],['Piura',-80.63],['Iquitos',-73.25],['Tacna',-70.25],['Puno',-70.02],['Juliaca',-70.13],['Huancayo',-75.21],['Cajamarca',-78.50],['Ayacucho',-74.22],['Tumbes',-80.45],['Pucallpa',-74.55],['Moquegua',-70.93],['Ilo',-71.34],['Chimbote',-78.59],['Ica',-75.73]]},
+  'Chile':{tz:-4,c:[['Santiago',-70.65],['Valparaíso',-71.62],['Concepción',-73.05],['Antofagasta',-70.40],['Arica',-70.31]]},
+  'Bolivia':{tz:-4,c:[['La Paz',-68.15],['Santa Cruz',-63.18],['Cochabamba',-66.16]]},
+  'Colombia':{tz:-5,c:[['Bogotá',-74.07],['Medellín',-75.57],['Cali',-76.53]]},
+  'Ecuador':{tz:-5,c:[['Quito',-78.47],['Guayaquil',-79.89]]},
+  'Argentina':{tz:-3,c:[['Buenos Aires',-58.38],['Córdoba',-64.18],['Mendoza',-68.84]]},
+  'México':{tz:-6,c:[['Ciudad de México',-99.13],['Guadalajara',-103.35],['Monterrey',-100.32]]},
+  'Venezuela':{tz:-4,c:[['Caracas',-66.90]]},
+  'Panamá':{tz:-5,c:[['Ciudad de Panamá',-79.52]]},
+  'Uruguay':{tz:-3,c:[['Montevideo',-56.19]]},
+  'Paraguay':{tz:-4,c:[['Asunción',-57.58]]},
+  'Brasil':{tz:-3,c:[['São Paulo',-46.63],['Río de Janeiro',-43.17]]},
+  'España':{tz:1,c:[['Madrid',-3.70],['Barcelona',2.17]]},
+  'EE.UU. (Este)':{tz:-5,c:[['Nueva York',-74.01],['Miami',-80.19]]},
+  'Otro (manual)':{tz:null,c:[['Ingresar longitud',0]]}
+};
+function ntInitPlaces(){
+  const cs=document.getElementById('ntCountry');
+  if(!cs||cs.options.length) return;
+  Object.keys(NT_PLACES).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;cs.appendChild(o);});
+  cs.value='Perú'; ntFillCities(); document.getElementById('ntCity').value='Arequipa'; ntCityChanged();
+}
+function ntFillCities(){
+  const p=NT_PLACES[document.getElementById('ntCountry').value];
+  const sel=document.getElementById('ntCity'); sel.innerHTML='';
+  p.c.forEach(([n])=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+  ntCityChanged();
+}
+function ntCityChanged(){
+  const country=document.getElementById('ntCountry').value;
+  const p=NT_PLACES[country];
+  const manual=(p.tz===null);
+  document.getElementById('ntLonBox').style.display=manual?'':'none';
+  if(!manual){
+    const city=document.getElementById('ntCity').value;
+    const c=p.c.find(x=>x[0]===city);
+    if(c) document.getElementById('ntLon').value=c[1];
+  }
+}
+// Ecuación del tiempo (minutos)
+function ntEoT(y,m,d){
+  const N=Math.round((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/86400000);
+  const B=2*Math.PI*(N-81)/365;
+  return 9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+}
+document.addEventListener('DOMContentLoaded',ntInitPlaces);
+ntInitPlaces();
+
 function plotNatal(){
-  const dateStr=document.getElementById('ntDate').value;
-  const timeStr=document.getElementById('ntTime').value;
+  ntInitPlaces();
+  const dateStr0=document.getElementById('ntDate').value;
+  const timeStr0=document.getElementById('ntTime').value;
   const sex=document.getElementById('ntSex').value;
-  const [y,m,d]=dateStr.split('-').map(Number);
-  const [hh,mm]=timeStr.split(':').map(Number);
+  let [y,m,d]=dateStr0.split('-').map(Number);
+  let [hh,mm]=timeStr0.split(':').map(Number);
+  let dateStr=dateStr0, timeStr=timeStr0, solarNote='';
+  const useSolar=document.getElementById('ntSolar').checked;
+  if(useSolar){
+    const country=document.getElementById('ntCountry').value;
+    const p=NT_PLACES[country];
+    const lon=parseFloat(document.getElementById('ntLon').value);
+    const tz=(p.tz===null)?Math.round(lon/15):p.tz;
+    if(!isNaN(lon)){
+      const corr=4*(lon-tz*15)+ntEoT(y,m,d); // minutos
+      const t=new Date(y,m-1,d,hh,mm+Math.round(corr));
+      y=t.getFullYear(); m=t.getMonth()+1; d=t.getDate(); hh=t.getHours(); mm=t.getMinutes();
+      const pad=n=>String(n).padStart(2,'0');
+      dateStr=y+'-'+pad(m)+'-'+pad(d); timeStr=pad(hh)+':'+pad(mm);
+      solarNote=`☀️ Hora solar: ${timeStr}${dateStr!==dateStr0?' ('+dateStr+')':''} · reloj ${timeStr0} · ${(corr>=0?'+':'')+corr.toFixed(1)} min · ${document.getElementById('ntCity').value}, ${country}`;
+    }
+  }
   const hourNum=hh + mm/60;
 
   const st=natal_structure(y,m,d,hourNum);
@@ -1210,6 +1284,7 @@ function plotNatal(){
   let html=`<div class="natal-header" style="padding:12px;background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:10px;margin-bottom:10px;color:#fff;">
     <div style="font-size:1.1rem;font-weight:700;">🌟 Carta del Destino</div>
     <div style="font-size:.85rem;opacity:.8;">${dateStr} · ${timeStr} · ${sex==='F'?'Mujer':'Hombre'}</div>
+    ${solarNote?`<div style="font-size:.78rem;opacity:.7;margin-top:2px;">${solarNote}</div>`:''}
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px;font-size:.85rem;">
       <div>Palacio del Destino: <b>${destPal?dirMap[destPal]:'?'}</b></div>
       <div>Tronco del Destino: <b>${dayStem} ${SE_EN[dayStem]||''}</b></div>
