@@ -487,7 +487,9 @@ function compute(sk,dk,h,chartType,overridePillar){
   const DEP={};const DSEQ=isYin?DEITY_N:DEITY_Y;const ci=CW8.indexOf(chiefPal);
   for(let i=0;i<8;i++){const idx=(ci+i)%8;DEP[CW8[idx]]=DSEQ[i];} // both Yang & Yin go CW (verified vs Yin7 month chart)
 
-  const de=DE_MAP[dPillar]||['—','—'];
+  // DE: carta del MES usa el pilar del mes (no el del día) — validado vs Paola dic 2026 (庚子 → 甲午旬 → 辰巳 SE)
+  const dePillar=(chartType==='m')?activePillar:dPillar;
+  const de=DE_MAP[dePillar]||['—','—'];
   const dePals=de.map(b=>BR_PAL[b]||'—');
   const envoy=DP[envoyPal]?DP[envoyPal].en:'—';
 
@@ -1331,6 +1333,7 @@ function copyText(){
 
   let txt='CARTA '+tipo+': '+fecha+'\n';
   if(isHour) txt+='Hora: '+ts+' - '+(d.hBr?BR_R[d.hBr].split(' ')[0]:'')+'\nTallo de la hora: '+SE_R[d.hStem]+' | Tallo del dia: '+SE_R[d.dStem]+'\n';
+  else if(cType==='m') txt+='Pilar del mes: '+SE_R[monthPillar2[0]]+' '+BR_R[monthPillar2[1]]+'\n';
   else txt+='Tallo del dia: '+SE_R[d.dStem]+'\n';
   txt+='Lead Stem: '+SE_R[d.leadStem]+' | Envoy: '+d.envoy+' Door '+d.envoyPal.toUpperCase()+'\n';
   txt+='DE: '+(BR_R[d.de[0]]||'-')+' / '+(BR_R[d.de[1]]||'-')+' | JIA: '+d.chiefPal.toUpperCase()+'\n';
