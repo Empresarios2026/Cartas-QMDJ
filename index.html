@@ -488,7 +488,7 @@ function compute(sk,dk,h,chartType,overridePillar){
   for(let i=0;i<8;i++){const idx=(ci+i)%8;DEP[CW8[idx]]=DSEQ[i];} // both Yang & Yin go CW (verified vs Yin7 month chart)
 
   // DE: carta del MES usa el pilar del mes (no el del día) — validado vs Paola dic 2026 (庚子 → 甲午旬 → 辰巳 SE)
-  const dePillar=(chartType==='m')?activePillar:dPillar;
+  const dePillar=(chartType==='m'||chartType==='y')?activePillar:dPillar; // año: 丁未 → 甲辰旬 → 寅卯 (NE, E)
   const de=DE_MAP[dePillar]||['—','—'];
   const dePals=de.map(b=>BR_PAL[b]||'—');
   const envoy=DP[envoyPal]?DP[envoyPal].en:'—';
@@ -528,11 +528,15 @@ function renderChart(dateStr,h,data,type){
   const YR={2025:'乙巳 Yi Si',2026:'丙午 Bing Wu',2027:'丁未 Ding Wei'};
   // Month pillar by SOLAR TERM (changes ~5th-8th), not gregorian month
   const MONTH_ROMAN={'己丑':'Ji Chou','庚寅':'Geng Yin','辛卯':'Xin Mao','壬辰':'Ren Chen','癸巳':'Gui Si','甲午':'Jia Wu','乙未':'Yi Wei','丙申':'Bing Shen','丁酉':'Ding You','戊戌':'Wu Xu','己亥':'Ji Hai','庚子':'Geng Zi'};
-  const _mpPillar=getMonthPillar(new Date(yr,mo-1,dyForMonth));
-  const monthLabel=_mpPillar+' '+(MONTH_ROMAN[_mpPillar]||'');
+  const _dt=new Date(yr,mo-1,dyForMonth,h||0);
+  const _mpPillar=getMonthPillar(_dt);
+  const _yp=getYearPillar(_dt);
+  const YR_RO={'甲':'Jia','乙':'Yi','丙':'Bing','丁':'Ding','戊':'Wu','己':'Ji','庚':'Geng','辛':'Xin','壬':'Ren','癸':'Gui'};
+  const yrLabel=_yp+' '+YR_RO[_yp[0]]+' '+BR_EN[_yp[1]];
+  const monthLabel=_mpPillar+' '+YR_RO[_mpPillar[0]]+' '+BR_EN[_mpPillar[1]];
 
   let html=`<div class="pillars">
-    <div class="pb"><div class="pb-type">Year 年</div><div class="pb-stem">${(YR[yr]||'丙午').split(' ')[0]}</div><div class="pb-en">${(YR[yr]||'丙午 Bing Wu').split(' ').slice(1).join(' ')}</div></div>
+    <div class="pb"><div class="pb-type">Year 年</div><div class="pb-stem">${_yp}</div><div class="pb-en">${yrLabel.split(' ').slice(1).join(' ')}</div></div>
     <div class="pb"><div class="pb-type">Month 月</div><div class="pb-stem">${monthLabel.split(' ')[0]}</div><div class="pb-en">${monthLabel.split(' ').slice(1).join(' ')}</div></div>
     <div class="pb"><div class="pb-type">Day 日</div><div class="pb-stem">${dStem}${dBranch}</div><div class="pb-en">${dRoman}</div></div>
     <div class="pb"><div class="pb-type">Hour 時</div><div class="pb-stem">${hStem}${hBr}</div><div class="pb-en">${SE_EN[hStem]} ${BR_EN[hBr]}</div></div>
@@ -853,37 +857,42 @@ function isYangPeriod(date) {
 // ═══ SOLAR TERMS & YUAN STRUCTURE ═══════════════════════
 // Source: Joey Yap Compendium p.119-128, verified vs real charts
 // Each solar term has Upper/Middle/Lower yuan structure numbers
-const SOLAR_TERMS = [
-  // 2025 Yang period
-  {name:'小雪',start:[2025,11,22],upper:4,middle:7,lower:1,isYin:true},
-  {name:'大雪',start:[2025,12,7], upper:7,middle:4,lower:1,isYin:true},
-  {name:'冬至',start:[2025,12,22],upper:1,middle:7,lower:4,isYin:false},
-  // 2026
-  {name:'小寒',start:[2026,1,5],  upper:8,middle:5,lower:2,isYin:false},
-  {name:'大寒',start:[2026,1,20], upper:2,middle:8,lower:5,isYin:false},
-  {name:'立春',start:[2026,2,4],  upper:8,middle:5,lower:2,isYin:false},
-  {name:'雨水',start:[2026,2,18], upper:2,middle:5,lower:8,isYin:false},
-  {name:'驚蟄',start:[2026,3,6],  upper:3,middle:6,lower:9,isYin:false},
-  {name:'春分',start:[2026,3,20], upper:9,middle:6,lower:3,isYin:false},
-  {name:'清明',start:[2026,4,4],  upper:3,middle:9,lower:6,isYin:false},
-  {name:'穀雨',start:[2026,4,20], upper:9,middle:3,lower:6,isYin:false},
-  {name:'立夏',start:[2026,5,5],  upper:9,middle:6,lower:3,isYin:false},
-  {name:'小滿',start:[2026,5,21], upper:3,middle:9,lower:6,isYin:false},
-  {name:'芒種',start:[2026,6,5],  upper:6,middle:3,lower:9,isYin:false},
-  {name:'夏至',start:[2026,6,21], upper:9,middle:3,lower:6,isYin:true},
-  {name:'小暑',start:[2026,7,7],  upper:8,middle:2,lower:5,isYin:true},
-  {name:'大暑',start:[2026,7,23], upper:7,middle:1,lower:4,isYin:true},
-  {name:'立秋',start:[2026,8,7],  upper:2,middle:5,lower:8,isYin:true},
-  {name:'處暑',start:[2026,8,23], upper:1,middle:4,lower:7,isYin:true},
-  {name:'白露',start:[2026,9,7],  upper:9,middle:3,lower:6,isYin:true},
-  {name:'秋分',start:[2026,9,23], upper:7,middle:1,lower:4,isYin:true},
-  {name:'寒露',start:[2026,10,8], upper:6,middle:9,lower:3,isYin:true},
-  {name:'霜降',start:[2026,10,23],upper:5,middle:8,lower:2,isYin:true},
-  {name:'立冬',start:[2026,11,7], upper:6,middle:9,lower:3,isYin:true},
-  {name:'小雪',start:[2026,11,22],upper:5,middle:8,lower:2,isYin:true},
-  {name:'大雪',start:[2026,12,7], upper:4,middle:7,lower:1,isYin:true},
-  {name:'冬至',start:[2026,12,21],upper:1,middle:7,lower:4,isYin:false},
+// Solar terms computed ASTRONOMICALLY for any year (sun apparent longitude).
+// Term start DATE uses UTC+8 (China/Malaysia), as JY's calendar does — validated vs 2026 Yin charts.
+// Structure numbers: Compendium p.113-114 (Yang) and validated Yin table.
+const TERM_DEFS=[
+  ['冬至',270,false,[1,7,4]],['小寒',285,false,[2,8,5]],['大寒',300,false,[3,9,6]],
+  ['立春',315,false,[8,5,2]],['雨水',330,false,[9,6,3]],['驚蟄',345,false,[1,7,4]],
+  ['春分',0,false,[3,9,6]],['清明',15,false,[4,1,7]],['穀雨',30,false,[5,2,8]],
+  ['立夏',45,false,[4,1,7]],['小滿',60,false,[5,2,8]],['芒種',75,false,[6,3,9]],
+  ['夏至',90,true,[9,3,6]],['小暑',105,true,[8,2,5]],['大暑',120,true,[7,1,4]],
+  ['立秋',135,true,[2,5,8]],['處暑',150,true,[1,4,7]],['白露',165,true,[9,3,6]],
+  ['秋分',180,true,[7,1,4]],['寒露',195,true,[6,9,3]],['霜降',210,true,[5,8,2]],
+  ['立冬',225,true,[6,9,3]],['小雪',240,true,[5,8,2]],['大雪',255,true,[4,7,1]],
 ];
+function kiroSunLon(jde){const T=(jde-2451545)/36525;let L0=280.46646+36000.76983*T+0.0003032*T*T;const M=357.52911+35999.05029*T-0.0001537*T*T;const Mr=M*Math.PI/180;const C=(1.914602-0.004817*T-0.000014*T*T)*Math.sin(Mr)+(0.019993-0.000101*T)*Math.sin(2*Mr)+0.000289*Math.sin(3*Mr);let lon=L0+C;const om=125.04-1934.136*T;lon=lon-0.00569-0.00478*Math.sin(om*Math.PI/180);return ((lon%360)+360)%360;}
+function kiroJDE(ms){return ms/86400000+2440587.5+69/86400;}
+function kiroLonAt(date){return kiroSunLon(kiroJDE(date.getTime()));}
+// Exact instant (ms UTC) when the sun reaches `lon` in Gregorian `year`
+function kiroTermUTC(year,lon){
+  let jd=2451545+(year-2000)*365.2422+((lon-280+360)%360)/360*365.2422-10;
+  for(let i=0;i<50;i++){const d=((lon-kiroSunLon(jd+69/86400))%360+540)%360-180;jd+=d/360*365.2422;if(Math.abs(d)<1e-7)break;}
+  return (jd-2440587.5)*86400000;
+}
+function buildSolarTerms(y0,y1){
+  const out=[];
+  for(let y=y0;y<=y1;y++){
+    for(const [name,lon,isYin,v] of TERM_DEFS){
+      const ms=kiroTermUTC(y,lon);
+      const cn=new Date(ms+8*3600000); // UTC+8 date
+      out.push({name,start:[cn.getUTCFullYear(),cn.getUTCMonth()+1,cn.getUTCDate()],
+                upper:v[0],middle:v[1],lower:v[2],isYin,utc:ms});
+    }
+  }
+  out.sort((a,b)=>a.utc-b.utc);
+  return out;
+}
+const SOLAR_TERMS = buildSolarTerms(2019,2041);
 
 // Lead Days (符頭) — 甲/己 days and their Yuan type
 // Branch → Yuan: 子午卯酉=Upper, 寅申巳亥=Middle, 辰戌丑未=Lower
@@ -1090,18 +1099,23 @@ const MONTH_PILLARS_2026=[
   [[9,8],'丁酉'],[[10,8],'戊戌'],[[11,7],'己亥'],[[12,7],'庚子'],
 ];
 
+// Month pillar changes at each 節 (立春 315°, 驚蟄 345°, ...), exact instant. Five Tigers rule for the stem.
 function getMonthPillar(date){
-  const mmdd=[date.getMonth()+1,date.getDate()];
-  const table=MONTH_PILLARS_2026;
-  let pillar=table[0][1];
-  for(let i=table.length-1;i>=0;i--){
-    const[m,d]=table[i][0];
-    if(mmdd[0]>m||(mmdd[0]===m&&mmdd[1]>=d)){pillar=table[i][1];break;}
-  }
-  return pillar;
+  const lon=kiroLonAt(date);
+  const idx=Math.floor(((lon-315)%360+360)%360/30); // 0=寅 ... 11=丑
+  const yStem=getYearPillar(date)[0];
+  const tiger={'甲':2,'己':2,'乙':4,'庚':4,'丙':6,'辛':6,'丁':8,'壬':8,'戊':0,'癸':0}[yStem];
+  const MB=['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];
+  return STEMS10[(tiger+idx)%10]+MB[idx];
 }
 
-function getYearPillar(date){return YEAR_PILLAR_MAP[date.getFullYear()]||'丙午';}
+// Year pillar changes at 立春 (sun 315°), exact instant — e.g. 2027 丁未 starts Feb 4 09:4x Malaysia = Feb 3 20:4x Peru
+function getYearPillar(date){
+  let y=date.getFullYear();
+  if(date.getTime()<kiroTermUTC(y,315)) y--;
+  const i=((y-4)%60+60)%60;
+  return STEMS10[i%10]+BRANCHES12[i%12];
+}
 
 const YEAR_PILLAR='丙午';
 const YEAR_STRUCT='yin1';
@@ -1171,8 +1185,10 @@ function plotAll(){
   const dateObj=new Date(yr,mo-1,dyy);
   const hourStruct=autoStructure(dateObj).key;
   const dayStruct=dayStarStructure(dateObj).key;
-  const monthPillar=getMonthPillar(dateObj);
-  const yearPillar=getYearPillar(dateObj);
+  const mmn=parseInt(ts.split(':')[1])||0;
+  const dateTime=new Date(yr,mo-1,dyy,h,mmn);
+  const monthPillar=getMonthPillar(dateTime);
+  const yearPillar=getYearPillar(dateTime);
   const monthStruct=YEAR_STRUCT_MAP[yearPillar]||'yin7';
   document.getElementById('hc').innerHTML=renderChart(ds,h,compute(hourStruct,dk,h,'h'),'h');
   document.getElementById('dc').innerHTML=renderChart(ds,h,compute(dayStruct,dk,h,'d'),'d');
@@ -1314,8 +1330,9 @@ function copyText(){
   const isHour=cType==='h';
   const [cyr,cmo,cdy]=ds.split('-').map(Number);
   const cDate=new Date(cyr,cmo-1,cdy);
-  const monthPillar2=getMonthPillar(cDate);
-  const yearPillar2=getYearPillar(cDate);
+  const cDT=new Date(cyr,cmo-1,cdy,h,parseInt(ts.split(':')[1])||0);
+  const monthPillar2=getMonthPillar(cDT);
+  const yearPillar2=getYearPillar(cDT);
   const monthStruct2=YEAR_STRUCT_MAP[yearPillar2]||'yin7';
   const yearChartStruct2=YEAR_CHART_STRUCT_MAP[yearPillar2]||'yin1';
   const skUse=cType==='m'?monthStruct2:cType==='y'?yearChartStruct2:cType==='h'?autoStructure(cDate).key:dayStarStructure(cDate).key;
