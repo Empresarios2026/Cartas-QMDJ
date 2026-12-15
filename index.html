@@ -539,7 +539,7 @@ let lastTextFormat='';
 
 function renderChart(dateStr,h,data,type){
   const{isYin,sNum,EP,HP,DP,SP,DEP,leadStem,chiefPal,leadEarthPal,dStem,dBranch,dPillar,dRoman,dAnimal,hStem,hBr,de,dePals,envoy,envoyPal,fuYin,sKey}=data;
-  const BC=(type==='d'||type==='h')?borderConstellations(dateStr,type,h):null;
+  const BC=['d','h','m','y'].includes(type)?borderConstellations(dateStr,type,h):null;
   const pol=isYin?'Yin 陰':'Yang 陽';
   const typeLabel={h:'Hour 時盤',d:'Day 日盤',m:'Month 月盤',y:'Year 年盤'}[type];
   const NUM={}; for(const p of ['se','s','sw','e','c','w','ne','n','nw']) NUM[p]=getFlyingNum(p,sNum,isYin);
@@ -1126,7 +1126,8 @@ function parseDayStars(str){
   if(new Set(n).size!==8) return null;
   const m={}; STAR_ORDER.forEach((p,i)=>m[p]=+n[i]); return m;
 }
-function getSavedStars(dateStr){ try{return localStorage.getItem('kiro-stars-'+dateStr)||'';}catch(e){return '';} }
+const KNOWN_DAY_STARS={"2026-11-15": "3 1 4 6 2 7 5 0", "2026-11-16": "1 3 6 5 7 2 0 4", "2026-11-17": "0 2 1 7 3 4 6 5", "2026-11-18": "5 4 2 3 6 7 0 1", "2026-11-19": "1 2 0 7 5 4 3 6", "2026-11-20": "1 7 0 3 6 5 4 2", "2026-11-21": "2 1 0 3 6 4 7 5", "2026-11-22": "2 3 0 6 7 5 1 4", "2026-11-23": "7 5 4 2 6 1 0 3", "2026-11-24": "4 3 2 7 1 5 6 0", "2026-11-25": "3 6 2 1 0 7 5 4", "2026-11-26": "4 2 6 5 1 3 7 0", "2026-11-27": "4 7 1 3 2 6 5 0", "2026-11-28": "2 1 3 0 5 7 4 6", "2026-11-29": "7 3 5 0 4 1 6 2", "2026-11-30": "2 0 5 1 6 7 4 3", "2026-12-01": "5 4 6 7 3 2 1 0", "2026-12-02": "0 6 5 1 7 2 3 4", "2026-12-03": "1 3 6 7 2 5 4 0", "2026-12-04": "3 0 1 6 2 4 5 7", "2026-12-05": "3 2 1 4 0 7 5 6", "2026-12-06": "0 2 1 7 3 4 6 5", "2026-12-07": "6 1 0 2 7 4 5 3", "2026-12-08": "3 4 7 6 1 5 0 2", "2026-12-11": "2 3 0 6 7 5 1 4", "2026-12-12": "1 2 7 0 5 3 6 4", "2026-12-13": "2 1 0 3 6 4 7 5", "2026-12-14": "4 5 7 0 1 2 6 3", "2026-12-15": "2 0 5 4 7 1 3 6", "2026-02-04": "1 2 7 5 0 3 6 4"}; // ★ del día leídos de cartas Paola (2026-02-04 deducido de la carta anual)
+function getSavedStars(dateStr){ let v='';try{v=localStorage.getItem('kiro-stars-'+dateStr)||'';}catch(e){} return v||KNOWN_DAY_STARS[dateStr]||''; }
 function starsChanged(){
   const ds=document.getElementById('iDate').value, v=document.getElementById('iStars').value;
   const ok=parseDayStars(v); document.getElementById('iStars').style.borderColor=(v&&!ok)?'#b04a32':'';
@@ -1134,8 +1135,20 @@ function starsChanged(){
   if(ok||!v) plotAll();
 }
 // Returns {palace:{zh,en,es,n}} or null. type 'd' (day) or 'h' (hour, h = clock hour)
+// Mes/Año: carta de la hora en el instante del término solar (節 del mes / 立春), en hora Malasia (UTC+8).
+// Validado: mes dic 2026 (大雪 7 dic 10:48 MY, hora 巳) y año 2026 (立春 4 feb 03:54 MY, hora 寅) vs Paola.
+function termMomentMY(dateStr,type,h){
+  const [y,m,d]=dateStr.split('-').map(Number); const t=new Date(y,m-1,d,h||12);
+  let target;
+  if(type==='y') target=315; else { const lon=kiroLonAt(t); target=(315+30*Math.floor(((lon-315)%360+360)%360/30))%360; }
+  let ms=null;
+  for(const yy of [y+1,y,y-1]){const x=kiroTermUTC(yy,target); if(x<=t.getTime()&&(ms===null||x>ms)) ms=x;}
+  const my=new Date(ms+8*3600000); const pad=n=>String(n).padStart(2,'0');
+  return {ds:my.getUTCFullYear()+'-'+pad(my.getUTCMonth()+1)+'-'+pad(my.getUTCDate()), h:my.getUTCHours()};
+}
 function borderConstellations(dateStr,type,h){
-  if(type!=='d'&&type!=='h') return null;
+  if(!['d','h','m','y'].includes(type)) return null;
+  if(type==='m'||type==='y'){ const tm=termMomentMY(dateStr,type,h); dateStr=tm.ds; h=tm.h; type='h'; }
   const st=parseDayStars(getSavedStars(dateStr)); if(!st) return null;
   const [y,m,d]=dateStr.split('-').map(Number);
   const D=getDayConstellation(new Date(y,m-1,d));
@@ -1439,9 +1452,9 @@ function copyText(){
 
   txt+='HEXAGRAMAS (borde):\n';
   for(const p of dirs){const hx=d.HEX&&d.HEX[p];txt+=p.toUpperCase().padEnd(3)+': '+(hx?('#'+hx.n+' '+hx.zh+' '+hx.en+' / '+hx.es):'pendiente')+'\n';}
-  const BCt=(cType==='d'||cType==='h')?borderConstellations(ds,cType,h):null;
+  const BCt=['d','h','m','y'].includes(cType)?borderConstellations(ds,cType,h):null;
   if(BCt){txt+='CONSTELACIONES (borde, por confirmar):\n';for(const p of dirs){const c=BCt[p];txt+=p.toUpperCase().padEnd(3)+': '+(cType==='d'?'★'+c.star+' ':'')+c.zh+' '+c.en+' / '+c.es+'\n';}txt+='\n';}
-  else txt+='Constelaciones del borde: pendiente (ingresa las ★ del día de Paola)\n\n';
+  else txt+='Constelaciones del borde: pendiente (ingresa las ★ del día de Paola'+((cType==='m'||cType==='y')?' del día en que empieza el '+(cType==='m'?'mes':'año'):'')+')\n\n';
   txt+='4 TALLOS EN LA CARTA:\n';
   const stems=[['壬','Ren','Self'],['辛','Xin','EI'],['甲','Jia','Rival'],['戊','Wu','Liderazgo']];
   for(const[st,rom,role]of stems){
