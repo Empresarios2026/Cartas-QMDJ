@@ -221,7 +221,7 @@ body {
   <div class="fg"><label>Date</label><input type="date" id="iDate" value="2026-06-09"></div>
   <div class="fg"><label>Time</label><input type="time" id="iTime" value="08:02"></div>
   <div class="fg"><label>Structure <span id="struct-auto" style="color:var(--green);font-size:.65rem;font-weight:600;margin-left:4px;"></span></label>
-    <select id="iStruct">
+    <select id="iStruct" translate="no">
       <option value="yang9" selected>Yang 9 陽九局</option>
       <option value="yang1">Yang 1 陽一局</option><option value="yang2">Yang 2 陽二局</option>
       <option value="yang3">Yang 3 陽三局</option><option value="yang4">Yang 4 陽四局</option>
@@ -236,7 +236,7 @@ body {
     </select>
   </div>
   <div class="fg"><label>Day Pillar</label>
-    <select id="iDay"><option value="jiazi">甲子 Jia Zi · Wood Rat</option><option value="yichou">乙丑 Yi Chou · Wood Ox</option><option value="bingyin">丙寅 Bing Yin · Fire Tiger</option><option value="dingmao">丁卯 Ding Mao · Fire Rabbit</option>
+    <select id="iDay" translate="no"><option value="jiazi">甲子 Jia Zi · Wood Rat</option><option value="yichou">乙丑 Yi Chou · Wood Ox</option><option value="bingyin">丙寅 Bing Yin · Fire Tiger</option><option value="dingmao">丁卯 Ding Mao · Fire Rabbit</option>
       <option value="wuchen">戊辰 Wu Chen · Earth Dragon</option><option value="jisi">己巳 Ji Si · Earth Snake</option><option value="gengwu">庚午 Geng Wu · Metal Horse</option><option value="xinwei">辛未 Xin Wei · Metal Goat</option>
       <option value="renshen">壬申 Ren Shen · Water Monkey</option><option value="guiyou">癸酉 Gui You · Water Rooster</option><option value="jiaxu">甲戌 Jia Xu · Wood Dog</option><option value="yihai">乙亥 Yi Hai · Wood Pig</option>
       <option value="bingzi">丙子 Bing Zi · Fire Rat</option><option value="dingchou">丁丑 Ding Chou · Fire Ox</option><option value="wuyin">戊寅 Wu Yin · Earth Tiger</option><option value="jimao">己卯 Ji Mao · Earth Rabbit</option>
@@ -556,14 +556,14 @@ function renderChart(dateStr,h,data,type){
   const yrLabel=_yp+' '+YR_RO[_yp[0]]+' '+BR_EN[_yp[1]];
   const monthLabel=_mpPillar+' '+YR_RO[_mpPillar[0]]+' '+BR_EN[_mpPillar[1]];
 
-  let html=`<div class="pillars">
+  let html=`<div class="pillars" translate="no">
     <div class="pb"><div class="pb-type">Year 年</div><div class="pb-stem">${_yp}</div><div class="pb-en">${yrLabel.split(' ').slice(1).join(' ')}</div></div>
     <div class="pb"><div class="pb-type">Month 月</div><div class="pb-stem">${monthLabel.split(' ')[0]}</div><div class="pb-en">${monthLabel.split(' ').slice(1).join(' ')}</div></div>
     <div class="pb"><div class="pb-type">Day 日</div><div class="pb-stem">${dStem}${dBranch}</div><div class="pb-en">${dRoman}</div></div>
     <div class="pb"><div class="pb-type">Hour 時</div><div class="pb-stem">${hStem}${hBr}</div><div class="pb-en">${SE_EN[hStem]} ${BR_EN[hBr]}</div></div>
   </div>`;
 
-  html+=`<div class="infobar">
+  html+=`<div class="infobar" translate="no">
     <div class="ib"><span class="ib-l">Chart</span><span class="ib-v">${typeLabel}</span></div>
     <div class="ib"><span class="ib-l">Flow</span><span class="ib-v ${isYin?'yin':'yang'}">${pol} ${sNum}</span></div>
     <div class="ib"><span class="ib-l">Lead Stem 符首</span><span class="ib-v">${leadStem} ${SE_EN[leadStem]} · ${leadEarthPal.toUpperCase()}</span></div>
@@ -589,12 +589,12 @@ function renderChart(dateStr,h,data,type){
       <div class="pal-dir">${p.dir}</div>
       <div class="pal-trig">${p.tri}</div>
       <div class="pal-top">
-        <div class="pal-hstem">${hs}<div style="font-size:.5rem;font-weight:600;color:var(--heaven);opacity:.85;">${SE_EN[hs]||''}</div></div>
+        <div class="pal-hstem" translate="no">${hs}<div style="font-size:.5rem;font-weight:600;color:var(--heaven);opacity:.85;">${SE_EN[hs]||''}</div></div>
         <div class="pal-top-right">${deity?`<div class="pal-deity">${deity.zh} ${deity.en}</div>`:''}${star?`<div class="pal-star">${star.zh} ${star.en}</div>`:''}</div>
       </div>
       <div class="pal-div"></div>
       <div class="pal-bot">
-        <div class="pal-estem">${es}<div style="font-size:.5rem;font-weight:600;color:var(--earth);opacity:.85;">${SE_EN[es]||''}</div></div>
+        <div class="pal-estem" translate="no">${es}<div style="font-size:.5rem;font-weight:600;color:var(--earth);opacity:.85;">${SE_EN[es]||''}</div></div>
         ${door?`<div class="pal-door ${door.q}">${door.zh} ${door.en}</div>`:'<div></div>'}
         <div class="pal-num">${NUM[p.id]||''}</div>
       </div>
@@ -743,7 +743,7 @@ function renderFengShui(){
 
   const DIR_FACING = {N:'N',NE:'NE',E:'E',SE:'SE',S:'S',SW:'SW',W:'W',NW:'NW'};
 
-  let html = `<div class="infobar">
+  let html = `<div class="infobar" translate="no">
     <div class="ib"><span class="ib-l">Property</span><span class="ib-v">${name}</span></div>
     <div class="ib"><span class="ib-l">Facing 朝向</span><span class="ib-v">${facing}</span></div>
     <div class="ib"><span class="ib-l">Period 元运</span><span class="ib-v gold">P${period}</span></div>
@@ -795,7 +795,7 @@ function renderFengShui(){
         ${xk?xk[0]+'▲ '+xk[1]+'◆ '+xk[2]:''}
       </div>
       <div class="pal-top">
-        <div class="pal-hstem">${hs}</div>
+        <div class="pal-hstem" translate="no">${hs}</div>
         <div class="pal-top-right">
           ${deity?`<div class="pal-deity">${deity.zh} ${deity.en}</div>`:''}
           ${star?`<div class="pal-star">${star.zh} ${star.en}</div>`:''}
@@ -803,7 +803,7 @@ function renderFengShui(){
       </div>
       <div class="pal-div"></div>
       <div class="pal-bot">
-        <div class="pal-estem">${es}</div>
+        <div class="pal-estem" translate="no">${es}</div>
         ${door?`<div class="pal-door ${door.q}">${door.zh} ${door.en}</div>`:'<div></div>'}
         <div class="pal-num">${xk?xk[2]:''}</div>
       </div>
