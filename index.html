@@ -495,9 +495,28 @@ function compute(sk,dk,h,chartType,overridePillar){
 
   return {isYin,sNum,EP,HP,DP,SP,DEP,leadStem,chiefPal,leadEarthPal,offset,
           dStem,dBranch,dPillar,dRoman:di[2],dAnimal:di[3],hStem,hBr,hPillar,
-          de,dePals,envoy,envoyPal,fuYin,sKey:sk};
+          de,dePals,envoy,envoyPal,fuYin,sKey:sk,
+          HEX:Object.fromEntries(CW8.map(p=>[p,palaceHexagram(p,SP,DP)]))};
 }
 
+
+// ═══ 64 HEXAGRAMS per palace ═══
+// Rule (validated 16/16: JY year 2027 + Paola month Dec 2026):
+//   upper trigram = home trigram of the STAR in the palace
+//   lower trigram = home trigram of the DOOR in the palace
+const PAL_TRI={n:'kan',ne:'gen',e:'zhen',se:'xun',s:'li',sw:'kun',w:'dui',nw:'qian'};
+const TRI_ORDER=['qian','dui','li','zhen','xun','kan','gen','kun'];
+const KW=[ // [upper][lower] King Wen numbers
+ [1,10,13,25,44,6,33,12],[43,58,49,17,28,47,31,45],[14,38,30,21,50,64,56,35],[34,54,55,51,32,40,62,16],
+ [9,61,37,42,57,59,53,20],[5,60,63,3,48,29,39,8],[26,41,22,27,18,4,52,23],[11,19,36,24,46,7,15,2]];
+const HEX64={1:['乾','Creative','Lo Creativo'],2:['坤','Receptive','Lo Receptivo'],3:['屯','Difficult Beginning','Dificultad inicial'],4:['蒙','Youthful Folly','Necedad juvenil'],5:['需','Waiting','La Espera'],6:['訟','Conflict','El Conflicto'],7:['師','Army','El Ejército'],8:['比','Alliance','Solidaridad'],9:['小畜','Small Taming','Pequeña contención'],10:['履','Treading','El Porte / Precaución'],11:['泰','Peace','La Paz'],12:['否','Standstill','El Estancamiento'],13:['同人','Fellowship','Comunidad'],14:['大有','Great Possession','Gran posesión'],15:['謙','Modesty','La Modestia'],16:['豫','Enthusiasm','El Entusiasmo'],17:['隨','Following','El Seguimiento'],18:['蠱','Repairing','Corregir lo dañado'],19:['臨','Approach','El Acercamiento'],20:['觀','Contemplation','La Contemplación'],21:['噬嗑','Biting Through','La Mordedura'],22:['賁','Grace','La Gracia'],23:['剝','Splitting Apart','La Desintegración'],24:['復','Returning','El Retorno'],25:['無妄','Innocence','La Inocencia'],26:['大畜','Great Taming','Gran contención'],27:['頤','Nourishment','La Nutrición'],28:['大過','Great Exceeding','Gran exceso'],29:['坎','Abyss','Lo Abismal'],30:['離','Clinging Fire','Lo Adherente'],31:['咸','Influence','El Influjo'],32:['恆','Duration','La Duración'],33:['遯','Retreat','La Retirada'],34:['大壯','Great Strength','Gran fuerza'],35:['晉','Progress','El Progreso'],36:['明夷','Darkening Light','Perfil bajo'],37:['家人','Family','La Familia'],38:['睽','Opposition','La Oposición'],39:['蹇','Obstruction','El Obstáculo'],40:['解','Deliverance','La Liberación'],41:['損','Decreasing','La Merma'],42:['益','Increasing','El Aumento'],43:['夬','Breakthrough','El Desbordamiento'],44:['姤','Coming to Meet','El Encuentro'],45:['萃','Gathering','La Reunión'],46:['升','Pushing Upward','La Subida'],47:['困','Oppression','La Opresión'],48:['井','The Well','El Pozo'],49:['革','Revolution','La Revolución'],50:['鼎','The Cauldron','El Caldero'],51:['震','Arousing','La Conmoción'],52:['艮','Keeping Still','La Quietud'],53:['漸','Development','El Desarrollo gradual'],54:['歸妹','Marrying Maiden','La Muchacha que se casa'],55:['豐','Abundance','La Abundancia'],56:['旅','Travelling','El Viajero'],57:['巽','Gentle','Lo Suave'],58:['兌','Joyous','Lo Sereno'],59:['渙','Dispersing','La Disolución'],60:['節','Limitation','La Restricción'],61:['中孚','Inner Truth','La Verdad interior'],62:['小過','Small Exceeding','Pequeños pasos'],63:['既濟','After Completion','Después de la consumación'],64:['未濟','Before Completion','Antes de la consumación']};
+function palaceHexagram(p,SP,DP){
+  const starHome=Object.keys(STAR_NATAL).find(k=>STAR_NATAL[k]===SP[p]);
+  const doorHome=Object.keys(DOOR_NATAL).find(k=>DOOR_NATAL[k]===DP[p]);
+  if(!starHome||!doorHome||starHome==='c')return null;
+  const u=TRI_ORDER.indexOf(PAL_TRI[starHome]),l=TRI_ORDER.indexOf(PAL_TRI[doorHome]);
+  const n=KW[u][l];const h=HEX64[n];return {n,zh:h[0],en:h[1],es:h[2]};
+}
 function energyLvl(pid,d){
   let a=0,n=0;
   const door=d.DP[pid];if(door){if(door.q==='aus')a++;else if(door.q==='inaus')n++;}
@@ -576,6 +595,9 @@ function renderChart(dateStr,h,data,type){
         <div class="pal-estem">${es}<div style="font-size:.5rem;font-weight:600;color:var(--earth);opacity:.85;">${SE_EN[es]||''}</div></div>
         ${door?`<div class="pal-door ${door.q}">${door.zh} ${door.en}</div>`:'<div></div>'}
         <div class="pal-num">${NUM[p.id]||''}</div>
+      </div>
+      ${(data.HEX&&data.HEX[p.id])?`<div style="font-size:.5rem;color:#6a3a7a;text-align:center;margin-top:2px;">䷀ #${data.HEX[p.id].n} ${data.HEX[p.id].zh} ${data.HEX[p.id].en}</div>`:''}
+      <div style="display:none">
       </div>
     </div>`;
   }
@@ -1052,7 +1074,7 @@ const YEAR_PILLAR_MAP={2025:'乙巳',2026:'丙午',2027:'丁未',2028:'戊申',2
 // Day constellation advances +1/day in the 28-cycle.
 // Anchor validated vs Master Paola: Jul 27 2026 = #5 Heart (Corazón).
 // Order: East(1-7) South(8-14) West(15-21) North(22-28), Joey Yap standard.
-const CONSTELLATIONS_28 = [
+const CONSTELLATIONS_28 = [ // standard order 角→軫 (validated: Compendium calendar 2014 + JY 10,000 yr calendar)
   {n:1, zh:'角', en:'Horn',     es:'Cuerno'},
   {n:2, zh:'亢', en:'Neck',     es:'Cuello'},
   {n:3, zh:'氐', en:'Foundation',es:'Fundamento'},
@@ -1060,13 +1082,13 @@ const CONSTELLATIONS_28 = [
   {n:5, zh:'心', en:'Heart',    es:'Corazón'},
   {n:6, zh:'尾', en:'Tail',     es:'Cola'},
   {n:7, zh:'箕', en:'Basket',   es:'Canasta'},
-  {n:8, zh:'井', en:'Well',     es:'Pozo'},
-  {n:9, zh:'鬼', en:'Ghost',    es:'Fantasma'},
-  {n:10,zh:'柳', en:'Willow',   es:'Sauce'},
-  {n:11,zh:'星', en:'Star',     es:'Estrella'},
-  {n:12,zh:'張', en:'Bow',      es:'Arco'},
-  {n:13,zh:'翼', en:'Wing',     es:'Ala'},
-  {n:14,zh:'軫', en:'Carriage', es:'Carruaje'},
+  {n:8, zh:'斗', en:'Dipper',   es:'Osa'},
+  {n:9, zh:'牛', en:'Ox',       es:'Buey'},
+  {n:10,zh:'女', en:'Maiden',   es:'Doncella'},
+  {n:11,zh:'虛', en:'Void',     es:'Vacío'},
+  {n:12,zh:'危', en:'Danger',   es:'Peligro'},
+  {n:13,zh:'室', en:'Room',     es:'Habitación'},
+  {n:14,zh:'壁', en:'Wall',     es:'Pared'},
   {n:15,zh:'奎', en:'Astride',  es:'Astride'},
   {n:16,zh:'婁', en:'Mound',    es:'Montículo'},
   {n:17,zh:'胃', en:'Stomach',  es:'Estómago'},
@@ -1074,13 +1096,13 @@ const CONSTELLATIONS_28 = [
   {n:19,zh:'畢', en:'Net',      es:'Red'},
   {n:20,zh:'觜', en:'Beak',     es:'Pico'},
   {n:21,zh:'參', en:'Orion',    es:'Orión'},
-  {n:22,zh:'斗', en:'Dipper',   es:'Osa'},
-  {n:23,zh:'牛', en:'Ox',       es:'Buey'},
-  {n:24,zh:'女', en:'Maiden',   es:'Doncella'},
-  {n:25,zh:'虛', en:'Void',     es:'Vacío'},
-  {n:26,zh:'危', en:'Danger',   es:'Peligro'},
-  {n:27,zh:'室', en:'Room',     es:'Habitación'},
-  {n:28,zh:'壁', en:'Wall',     es:'Pared'},
+  {n:22,zh:'井', en:'Well',     es:'Pozo'},
+  {n:23,zh:'鬼', en:'Ghost',    es:'Fantasma'},
+  {n:24,zh:'柳', en:'Willow',   es:'Sauce'},
+  {n:25,zh:'星', en:'Star',     es:'Estrella'},
+  {n:26,zh:'張', en:'Bow',      es:'Arco'},
+  {n:27,zh:'翼', en:'Wing',     es:'Ala'},
+  {n:28,zh:'軫', en:'Carriage', es:'Carruaje'},
 ];
 const CONSTEL_ANCHOR = new Date(2026,6,27); // Jul 27 2026
 const CONSTEL_ANCHOR_NUM = 5;               // = #5 Heart (validated vs Paola)
@@ -1381,6 +1403,9 @@ function copyText(){
   const cnum=d.sNum;
   txt+='C   | '+cnum+' | '+SE_R[d.HP.c]+'/'+SE_R[d.EP.c]+'       | Bird       | -        | -       | *\n\n';
 
+  txt+='HEXAGRAMAS (borde):\n';
+  for(const p of dirs){const hx=d.HEX&&d.HEX[p];txt+=p.toUpperCase().padEnd(3)+': '+(hx?('#'+hx.n+' '+hx.zh+' '+hx.en+' / '+hx.es):'pendiente')+'\n';}
+  txt+='Constelaciones del borde: pendiente\n\n';
   txt+='4 TALLOS EN LA CARTA:\n';
   const stems=[['壬','Ren','Self'],['辛','Xin','EI'],['甲','Jia','Rival'],['戊','Wu','Liderazgo']];
   for(const[st,rom,role]of stems){
