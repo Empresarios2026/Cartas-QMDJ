@@ -992,17 +992,22 @@ const DAY_NUM_YIN_VALUE  = 3;                    // = Yin 3 (validated vs JY: Se
 const DAY_NUM_YANG_ANCHOR = new Date(2026,5,18); // Jun 18 2026
 const DAY_NUM_YANG_VALUE  = 9;                   // = Yang 9 (validated vs Paola: Jun12=Y3, Jun18=Y9, +1/day)
 
+// Anclas validadas vs JY/Paola (el número diario se reinicia en ciertos cambios):
+// Yang +1/día, Yin −1/día desde la última ancla ≤ fecha.
+const DAY_ANCHORS=[
+  {d:[2026,5,18], yin:false, v:9},  // 18 jun 2026 Yang 9 (Paola)
+  {d:[2026,5,19], yin:true,  v:9},  // 夏至 (甲子 19 jun) Yin 9 → 21 jun = 7
+  {d:[2026,7,7],  yin:true,  v:2},  // 立秋 7 ago = Yin 2
+  {d:[2026,7,23], yin:true,  v:7},  // 處暑 23 ago = Yin 7 (秋分 23 sep = 3 cuadra)
+  {d:[2026,11,16],yin:true,  v:6},  // 甲子 16 dic = Yin 6 (Paola)
+  {d:[2026,11,22],yin:false, v:7},  // 冬至 22 dic = Yang 7 (Paola, validado)
+];
 function dayStarStructure(date) {
-  const isYin = (date >= DAY_YIN_START && date < DAY_YIN_END);
-  let s;
-  if (isYin) {
-    const diff = Math.round((date - DAY_NUM_YIN_ANCHOR) / 86400000);
-    s = ((DAY_NUM_YIN_VALUE - 1 - diff) % 9 + 9*1000) % 9 + 1;
-  } else {
-    const diff = Math.round((date - DAY_NUM_YANG_ANCHOR) / 86400000);
-    s = ((DAY_NUM_YANG_VALUE - 1 + diff) % 9 + 9*1000) % 9 + 1;
-  }
-  return { struct: s, isYin, key: (isYin?'yin':'yang')+s, term:'(daily)' };
+  let a=DAY_ANCHORS[0];
+  for(const x of DAY_ANCHORS){ if(date>=new Date(x.d[0],x.d[1],x.d[2])) a=x; }
+  const diff=Math.round((date-new Date(a.d[0],a.d[1],a.d[2]))/86400000);
+  const s=((a.v-1+(a.yin?-diff:diff))%9+9*1000)%9+1;
+  return { struct: s, isYin:a.yin, key:(a.yin?'yin':'yang')+s, term:'(daily)' };
 }
 
 // HOUR chart structure = Yuan (Zhi Run / 超神接氣) method.
@@ -1126,7 +1131,7 @@ function parseDayStars(str){
   if(new Set(n).size!==8) return null;
   const m={}; STAR_ORDER.forEach((p,i)=>m[p]=+n[i]); return m;
 }
-const KNOWN_DAY_STARS={"2026-11-15": "3 1 4 6 2 7 5 0", "2026-11-16": "1 3 6 5 7 2 0 4", "2026-11-17": "0 2 1 7 3 4 6 5", "2026-11-18": "5 4 2 3 6 7 0 1", "2026-11-19": "1 2 0 7 5 4 3 6", "2026-11-20": "1 7 0 3 6 5 4 2", "2026-11-21": "2 1 0 3 6 4 7 5", "2026-11-22": "2 3 0 6 7 5 1 4", "2026-11-23": "7 5 4 2 6 1 0 3", "2026-11-24": "4 3 2 7 1 5 6 0", "2026-11-25": "3 6 2 1 0 7 5 4", "2026-11-26": "4 2 6 5 1 3 7 0", "2026-11-27": "4 7 1 3 2 6 5 0", "2026-11-28": "2 1 3 0 5 7 4 6", "2026-11-29": "7 3 5 0 4 1 6 2", "2026-11-30": "2 0 5 1 6 7 4 3", "2026-12-01": "5 4 6 7 3 2 1 0", "2026-12-02": "0 6 5 1 7 2 3 4", "2026-12-03": "1 3 6 7 2 5 4 0", "2026-12-04": "3 0 1 6 2 4 5 7", "2026-12-05": "3 2 1 4 0 7 5 6", "2026-12-06": "0 2 1 7 3 4 6 5", "2026-12-07": "6 1 0 2 7 4 5 3", "2026-12-08": "3 4 7 6 1 5 0 2", "2026-12-11": "2 3 0 6 7 5 1 4", "2026-12-12": "1 2 7 0 5 3 6 4", "2026-12-13": "2 1 0 3 6 4 7 5", "2026-12-14": "4 5 7 0 1 2 6 3", "2026-12-15": "2 0 5 4 7 1 3 6", "2026-02-04": "1 2 7 5 0 3 6 4", "2026-12-16": "4 0 2 5 7 6 3 1", "2026-12-22": "1 0 6 4 2 7 5 3"}; // ★ del día leídos de cartas Paola (2026-02-04 deducido de la carta anual)
+const KNOWN_DAY_STARS={"2026-11-15": "3 1 4 6 2 7 5 0", "2026-11-16": "1 3 6 5 7 2 0 4", "2026-11-17": "0 2 1 7 3 4 6 5", "2026-11-18": "5 4 2 3 6 7 0 1", "2026-11-19": "1 2 0 7 5 4 3 6", "2026-11-20": "1 7 0 3 6 5 4 2", "2026-11-21": "2 1 0 3 6 4 7 5", "2026-11-22": "2 3 0 6 7 5 1 4", "2026-11-23": "7 5 4 2 6 1 0 3", "2026-11-24": "4 3 2 7 1 5 6 0", "2026-11-25": "3 6 2 1 0 7 5 4", "2026-11-26": "4 2 6 5 1 3 7 0", "2026-11-27": "4 7 1 3 2 6 5 0", "2026-11-28": "2 1 3 0 5 7 4 6", "2026-11-29": "7 3 5 0 4 1 6 2", "2026-11-30": "2 0 5 1 6 7 4 3", "2026-12-01": "5 4 6 7 3 2 1 0", "2026-12-02": "0 6 5 1 7 2 3 4", "2026-12-03": "1 3 6 7 2 5 4 0", "2026-12-04": "3 0 1 6 2 4 5 7", "2026-12-05": "3 2 1 4 0 7 5 6", "2026-12-06": "0 2 1 7 3 4 6 5", "2026-12-07": "6 1 0 2 7 4 5 3", "2026-12-08": "3 4 7 6 1 5 0 2", "2026-12-11": "2 3 0 6 7 5 1 4", "2026-12-12": "1 2 7 0 5 3 6 4", "2026-12-13": "2 1 0 3 6 4 7 5", "2026-12-14": "4 5 7 0 1 2 6 3", "2026-12-15": "2 0 5 4 7 1 3 6", "2026-02-04": "1 2 7 5 0 3 6 4", "2026-12-16": "4 0 2 5 7 6 3 1", "2026-12-22": "1 0 6 4 2 7 5 3", "2026-12-17": "2 1 7 0 5 3 4 6", "2026-12-18": "4 7 6 5 1 3 2 0", "2026-12-19": "3 4 5 6 1 7 0 2", "2026-12-20": "3 1 4 5 0 7 2 6", "2026-12-21": "7 0 6 2 5 3 4 1", "2026-12-23": "1 2 7 5 0 3 6 4", "2026-12-24": "7 0 3 5 2 6 4 1", "2026-12-25": "6 2 1 3 4 0 7 5", "2026-12-26": "2 6 1 0 4 5 3 7", "2026-12-27": "4 5 6 2 3 1 7 0"}; // ★ del día leídos de cartas Paola (2026-02-04 deducido de la carta anual)
 function getSavedStars(dateStr){ let v='';try{v=localStorage.getItem('kiro-stars-'+dateStr)||'';}catch(e){} return v||KNOWN_DAY_STARS[dateStr]||''; }
 function starsChanged(){
   const ds=document.getElementById('iDate').value, v=document.getElementById('iStars').value;
