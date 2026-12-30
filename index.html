@@ -98,7 +98,7 @@ body {
 /* 9 PALACE GRID */
 .grid9 { display:grid; grid-template-columns:1fr 1fr 1fr; grid-template-rows:1fr 1fr 1fr; gap:3px; background:var(--bg2); border-left:1px solid var(--border); border-right:1px solid var(--border); padding:3px; }
 
-.pal.ext { background-image:linear-gradient(rgba(128,128,150,.16),rgba(128,128,150,.16)); } /* plato externo 外盤 (JY) */
+.pal.ext { background-image:linear-gradient(rgba(217,169,130,.20),rgba(217,169,130,.20)); } /* plato externo 外盤 (JY) */
 .pal { background:var(--pal-bg); border:1px solid var(--pal-border); border-radius:5px; display:grid; grid-template-rows:auto auto 1fr auto; padding:6px; position:relative; min-height:115px; overflow:hidden; transition:all .2s; }
 .pal:hover { background:var(--pal-bg2); z-index:2; box-shadow:0 3px 16px var(--shadow); transform:scale(1.01); }
 .pal.center { background:linear-gradient(135deg,#f5ecd8,#f0e4cc); border-style:dashed; }
@@ -117,7 +117,7 @@ body {
 .pal-door.aus { color:var(--green); }
 .pal-door.inaus { color:var(--red); }
 .pal-door.neut { color:var(--amber); }
-.pal-num { font-size:clamp(1.5rem,3.2vw,2.3rem); font-weight:900; color:rgba(184,134,11,.2); line-height:1; align-self:end; }
+.pal-num { font-size:clamp(1.5rem,3.2vw,2.3rem); font-weight:900; color:rgba(184,134,11,.55); line-height:1; align-self:end; }
 
 .pal-dir { position:absolute; top:4px; right:5px; font-size:.52rem; color:rgba(120,90,40,.5); font-weight:700; }
 .pal-trig { font-size:.54rem; color:rgba(120,90,40,.5); text-align:center; margin-bottom:1px; }
@@ -571,7 +571,7 @@ function renderChart(dateStr,h,data,type){
   else if(_ctype==='m'){ _cDate=_MES[mo-1]+' '+yr; _cLbl='Pilar del mes'; _cPil=monthLabel; }
   else if(_ctype==='y'){ _cDate=String(yr); _cLbl='Pilar del año'; _cPil=yrLabel; }
   else { _cLbl='Pilar del día'; _cPil=dStem+dBranch+' '+dRoman; }
-  const centerInfo=`<div class="pal-cinfo" translate="no" style="text-align:center;margin:4px 0 2px;"><div style="font-size:.62rem;font-weight:700;letter-spacing:.04em;">${_cDate}</div><div style="font-size:.5rem;opacity:.75;margin-top:2px;">${_cLbl}</div><div style="font-size:.66rem;font-weight:700;">${_cPil}</div></div>`;
+  const centerInfo=`<div class="pal-cinfo" translate="no" style="text-align:center;margin:4px 0 2px;color:var(--ink2);"><div style="font-size:.6rem;font-weight:600;letter-spacing:.04em;">${_cDate}</div><div style="font-size:.5rem;opacity:.75;margin-top:2px;">${_cLbl}</div><div style="font-size:.62rem;font-weight:600;color:var(--gold2);">${_cPil}</div></div>`;
 
   html+=`<div class="infobar" translate="no">
     <div class="ib"><span class="ib-l">Chart</span><span class="ib-v">${typeLabel}</span></div>
