@@ -593,6 +593,7 @@ function renderChart(dateStr,h,data,type){
     if(p.id===chiefPal)mk+='<span class="mk mk-ls">Lead Star</span>';
     if(p.id===envoyPal)mk+='<span class="mk mk-envoy">Envoy</span>';
     if(dePals.includes(p.id))mk+='<span class="mk mk-de">DE</span>';
+    if(type==='d'&&BC&&BC[p.id])mk='<span class="mk" style="background:#c9a227;color:#1a1a2e;font-weight:800;">★'+BC[p.id].star+'</span>'+mk;
     html+=`<div class="pal ${isCenter?'center':''}">
       <div class="pal-markers">${mk}</div>
       <div class="pal-dir">${p.dir}</div>
