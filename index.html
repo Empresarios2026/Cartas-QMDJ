@@ -107,6 +107,7 @@ body {
 .pal-hstem { font-family:'Noto Serif SC',serif; font-size:clamp(1.05rem,2.3vw,1.55rem); font-weight:900; color:var(--heaven); line-height:1; min-width:24px; text-align:center; }
 .pal-top-right { display:flex; flex-direction:column; gap:1px; align-items:flex-start; }
 .pal-deity { font-size:clamp(.52rem,1vw,.7rem); color:#7a4d8e; font-weight:600; line-height:1.2; }
+.pal-aux { font-size:.5rem; font-weight:700; text-align:center; line-height:1.25; margin-top:2px; letter-spacing:.02em; }
 .pal-star { font-size:clamp(.48rem,.9vw,.64rem); color:#3a5a8e; line-height:1.2; }
 
 .pal-div { border-top:1px solid rgba(184,134,11,.18); margin:2px 0; }
@@ -173,6 +174,15 @@ body {
   .pal-num{font-size:clamp(1.2rem,4.5vw,1.7rem);}
   .ctrl{grid-template-columns:1fr 1fr;}
   .datos-grid{grid-template-columns:1fr;}
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body * { visibility: hidden; }
+  .cp.on, .cp.on * { visibility: visible; }
+  .cp.on { position: absolute; left: 0; top: 0; width: 100%; animation: none; }
+  #kiroSheet { display: none !important; }
 }
 </style>
 </head>
@@ -329,6 +339,7 @@ body {
 
 <div class="copy-bar">
   <button class="btn-copy" onclick="copyText()">📋 Copy Text Format (for KIRO analysis)</button>
+  <button class="btn-copy" onclick="(document.getElementById('kiroSheet')||{remove(){}}).remove();window.print()" style="margin-top:6px;">🖨 Imprimir / Guardar PDF (carta activa)</button>
 </div>
 
 <script>
@@ -342,7 +353,7 @@ const STEM_Q={'甲':'aus','乙':'aus','丙':'aus','丁':'aus','戊':'aus','己':
 function buildEP(n,isYin){const path=isYin?[1,9,8,7,6,5,4,3,2]:[1,2,3,4,5,6,7,8,9];const si=path.indexOf(n);const ep={};for(let i=0;i<9;i++)ep[LS2P[path[(si+i)%9]]]=STEMS[i];return ep;}
 const EP_ALL={}; for(let n=1;n<=9;n++){EP_ALL['yang'+n]=buildEP(n,false);EP_ALL['yin'+n]=buildEP(n,true);}
 
-const STAR_NATAL={n:{zh:'蓬',en:'Grass',q:'bad'},sw:{zh:'芮',en:'Grain',q:'bad'},e:{zh:'沖',en:'Destructor',q:'mid'},se:{zh:'輔',en:'Assistant',q:'good'},c:{zh:'禽',en:'Bird',q:'mid'},nw:{zh:'心',en:'Heart',q:'good'},w:{zh:'柱',en:'Pillar',q:'bad'},ne:{zh:'任',en:'Ambassador',q:'good'},s:{zh:'英',en:'Hero',q:'mid'}};
+const STAR_NATAL={n:{zh:'蓬',en:'Grass',q:'bad'},sw:{zh:'芮',en:'Grain',q:'bad'},e:{zh:'沖',en:'Destructor',q:'good'},se:{zh:'輔',en:'Assistant',q:'good'},c:{zh:'禽',en:'Bird',q:'good'},nw:{zh:'心',en:'Heart',q:'good'},w:{zh:'柱',en:'Pillar',q:'bad'},ne:{zh:'任',en:'Ambassador',q:'good'},s:{zh:'英',en:'Hero',q:'bad'}};
 const DOOR_NATAL={nw:{zh:'開',en:'Open',q:'aus'},n:{zh:'休',en:'Rest',q:'aus'},ne:{zh:'生',en:'Life',q:'aus'},e:{zh:'傷',en:'Harm',q:'inaus'},se:{zh:'杜',en:'Delusion',q:'neut'},s:{zh:'景',en:'Scenery',q:'neut'},sw:{zh:'死',en:'Death',q:'inaus'},w:{zh:'驚',en:'Fear',q:'inaus'}};
 const DEITY_Y=[{zh:'符',en:'Chief'},{zh:'蛇',en:'Snake'},{zh:'陰',en:'Moon'},{zh:'合',en:'Harmony'},{zh:'陳',en:'Hook'},{zh:'雀',en:'Phoenix'},{zh:'地',en:'Earth'},{zh:'天',en:'Heaven'}];
 const DEITY_N=[{zh:'符',en:'Chief'},{zh:'天',en:'Heaven'},{zh:'地',en:'Earth'},{zh:'玄',en:'Tortoise'},{zh:'虎',en:'Tiger'},{zh:'合',en:'Harmony'},{zh:'陰',en:'Moon'},{zh:'蛇',en:'Snake'}];
@@ -508,6 +519,9 @@ function compute(sk,dk,h,chartType,overridePillar){
 //   lower trigram = home trigram of the DOOR in the palace
 const PAL_TRI={n:'kan',ne:'gen',e:'zhen',se:'xun',s:'li',sw:'kun',w:'dui',nw:'qian'};
 const TRI_ORDER=['qian','dui','li','zhen','xun','kan','gen','kun'];
+const TRI_INFO={qian:['☰','乾','Cielo'],dui:['☱','兌','Lago'],li:['☲','離','Fuego'],zhen:['☳','震','Trueno'],xun:['☴','巽','Viento'],kan:['☵','坎','Agua'],gen:['☶','艮','Montaña'],kun:['☷','坤','Tierra']};
+function horsePal(br){ if('申子辰'.includes(br))return 'ne'; if('寅午戌'.includes(br))return 'sw'; if('巳酉丑'.includes(br))return 'nw'; if('亥卯未'.includes(br))return 'se'; return ''; } // 馬星 HS
+const hexSym=n=>String.fromCodePoint(0x4DC0+n-1);
 const KW=[ // [upper][lower] King Wen numbers
  [1,10,13,25,44,6,33,12],[43,58,49,17,28,47,31,45],[14,38,30,21,50,64,56,35],[34,54,55,51,32,40,62,16],
  [9,61,37,42,57,59,53,20],[5,60,63,3,48,29,39,8],[26,41,22,27,18,4,52,23],[11,19,36,24,46,7,15,2]];
@@ -517,7 +531,7 @@ function palaceHexagram(p,SP,DP){
   const doorHome=Object.keys(DOOR_NATAL).find(k=>DOOR_NATAL[k]===DP[p]);
   if(!starHome||!doorHome||starHome==='c')return null;
   const u=TRI_ORDER.indexOf(PAL_TRI[starHome]),l=TRI_ORDER.indexOf(PAL_TRI[doorHome]);
-  const n=KW[u][l];const h=HEX64[n];return {n,zh:h[0],en:h[1],es:h[2]};
+  const n=KW[u][l];const h=HEX64[n];return {n,zh:h[0],en:h[1],es:h[2],up:PAL_TRI[starHome],lo:PAL_TRI[doorHome]};
 }
 function energyLvl(pid,d){
   let a=0,n=0;
@@ -538,6 +552,13 @@ const PALACES=[
 
 let lastTextFormat='';
 
+
+// Estrellas Nobles Tong Shu (nivel Alfa, JY): Tian De por rama del mes; Tian Yi por tallo del día
+const TIAN_DE={'寅':'丁','卯':'申','辰':'壬','巳':'辛','午':'亥','未':'甲','申':'癸','酉':'寅','戌':'丙','亥':'乙','子':'巳','丑':'庚'};
+const TIAN_YI={'甲':'丑未','戊':'丑未','庚':'丑未','乙':'子申','己':'子申','丙':'亥酉','丁':'亥酉','辛':'寅午','壬':'卯巳','癸':'卯巳'};
+function _brHours(b){const i='子丑寅卯辰巳午未申酉戌亥'.indexOf(b);const st=(i*2+23)%24;return b+' '+String(st).padStart(2,'0')+'–'+String((st+2)%24).padStart(2,'0');}
+function nobleStars(dStem,dBr,mBr,hBr){const c=TIAN_DE[mBr]||'';const ty=TIAN_YI[dStem]||'';
+  return {tdChar:c,td:c&&(c===dStem||c===dBr),tyHours:ty.split('').map(_brHours).join(' · '),tyHourHit:!!hBr&&ty.includes(hBr),zDay:'卯巳'.includes(dBr),zHour:!!hBr&&'卯巳'.includes(hBr)};}
 function renderChart(dateStr,h,data,type){
   const{isYin,sNum,EP,HP,DP,SP,DEP,leadStem,chiefPal,leadEarthPal,dStem,dBranch,dPillar,dRoman,dAnimal,hStem,hBr,de,dePals,envoy,envoyPal,fuYin,sKey}=data;
   const BC=['d','h','m','y'].includes(type)?borderConstellations(dateStr,type,h):null;
@@ -571,6 +592,7 @@ function renderChart(dateStr,h,data,type){
   else if(_ctype==='m'){ _cDate=_MES[mo-1]+' '+yr; _cLbl='Pilar del mes'; _cPil=monthLabel; }
   else if(_ctype==='y'){ _cDate=String(yr); _cLbl='Pilar del año'; _cPil=yrLabel; }
   else { _cLbl='Pilar del día'; _cPil=dStem+dBranch+' '+dRoman; }
+  const _hsBr=type==='h'?hBr:type==='m'?_mpPillar[1]:type==='y'?_yp[1]:dBranch; const hsPal=horsePal(_hsBr);
   const centerInfo=`<div class="pal-cinfo" translate="no" style="text-align:center;margin:4px 0 2px;color:var(--ink2);"><div style="font-size:.6rem;font-weight:600;letter-spacing:.04em;">${_cDate}</div><div style="font-size:.5rem;opacity:.75;margin-top:2px;">${_cLbl}</div><div style="font-size:.62rem;font-weight:600;color:var(--gold2);">${_cPil}</div></div>`;
 
   html+=`<div class="infobar" translate="no">
@@ -580,10 +602,13 @@ function renderChart(dateStr,h,data,type){
     <div class="ib"><span class="ib-l">Chief / Lead Star</span><span class="ib-v">${chiefPal.toUpperCase()}</span></div>
     <div class="ib"><span class="ib-l">Envoy 直使</span><span class="ib-v">${envoy} · ${envoyPal.toUpperCase()}</span></div>
     <div class="ib"><span class="ib-l">DE 空亡</span><span class="ib-v">${de[0]}/${de[1]}</span></div>
+    <div class="ib"><span class="ib-l">HS 馬星</span><span class="ib-v">🐎 ${hsPal.toUpperCase()}</span></div>
     ${(type==='d'||type==='m')&&dateStr?(()=>{const[cy,cm,cd]=dateStr.split('-').map(Number);const con=getDayConstellation(new Date(cy,cm-1,cd));return `<div class="ib"><span class="ib-l">Constelación 宿</span><span class="ib-v">${con.es} ${con.zh} ${con.en} #${con.n}</span></div>`;})():''}
     ${fuYin?'<div class="ib"><span class="ib-l alert">⚡ Fu Yin</span><span class="ib-v alert">EP=HP</span></div>':''}
   </div>`;
 
+  if(type==='d'||type==='h'){ const _nb=nobleStars(dStem,dBranch,_mpPillar[1],type==='h'?hBr:null);
+    html+=`<div class="infobar" translate="no" style="margin-top:-4px;"><div class="ib"><span class="ib-l">天德 Virtud Celestial (Alfa)</span><span class="ib-v" style="color:${_nb.td?'var(--heaven)':'var(--ink2)'}">${_nb.td?'✅ Activa hoy ('+_nb.tdChar+')':'No hoy (es '+_nb.tdChar+')'}</span></div><div class="ib"><span class="ib-l">天乙 Noble Celestial (Alfa) · horas</span><span class="ib-v">${_nb.tyHours}${type==='h'?(_nb.tyHourHit?' · ✅ esta hora':''):''}</span></div><div class="ib"><span class="ib-l">Noble personal Zulema (壬→卯巳)</span><span class="ib-v" style="color:${_nb.zDay||_nb.zHour?'var(--heaven)':'var(--ink2)'}">${_nb.zDay?'✅ día':''}${_nb.zHour?' ✅ hora':''}${!_nb.zDay&&!_nb.zHour?'—':''}</span></div></div>`; }
   html+=`<div class="top-compass"><div class="tc">SE · Xun 巽</div><div class="tc">S · Li 離</div><div class="tc">SW · Kun 坤</div></div>`;
   html+=`<div class="grid9">`;
   for(const p of PALACES){
@@ -594,8 +619,13 @@ function renderChart(dateStr,h,data,type){
     if(p.id===chiefPal)mk+='<span class="mk mk-ls">Lead Star</span>';
     if(p.id===envoyPal)mk+='<span class="mk mk-envoy">Envoy</span>';
     if(dePals.includes(p.id))mk+='<span class="mk mk-de">DE</span>';
+    if(p.id===hsPal)mk+='<span class="mk" style="background:#8a5a2b;color:#fff;">🐎 HS</span>';
     const _ext=(isYin?['n','ne','e','se']:['s','sw','w','nw']).includes(p.id); // 外盤: Yang = 9,2,7,6 · Yin = 1,8,3,4
-    html+=`<div class="pal ${isCenter?'center':''} ${_ext?'ext':''}">
+    const _hx=(data.HEX&&data.HEX[p.id])||null, _bc=(BC&&BC[p.id])||null;
+    let _aux=[]; if(!isCenter){ const _hs2=(HP[p.id]||'')+(SP[p.id]&&SP[p.id].en==='Grain'?(EP.c||''):''), _es2=(EP[p.id]||'')+(p.id==='sw'?(EP.c||''):''); _aux=auxStructures({hs:_hs2,es:_es2,door:door&&door.en,deity:deity&&deity.en,pid:p.id,lead:leadStem,envoyPal}); }
+    const _auxHtml=_aux.length?`<div class="pal-aux" translate="no">${_aux.map(k=>`<span style="color:${AUX_TXT[k][2]==='a'?'var(--heaven)':'#222'};">${k==='擊刑'?'擊刑':k}</span>`).join(' ')}</div>`:'';
+    const _da=`data-pid="${p.id}" data-star="${star?star.en:''}" data-door="${door?door.en:''}" data-deity="${deity?deity.en:''}" data-hs="${hs}" data-es="${es}" data-hex="${_hx?_hx.n:''}" data-hexzh="${_hx?_hx.zh:''}" data-hexes="${_hx?(_hx.es||_hx.en):''}" data-up="${_hx?_hx.up:''}" data-lo="${_hx?_hx.lo:''}" data-con="${_bc?_bc.n:''}" data-conzh="${_bc?_bc.zh:''}" data-cones="${_bc?_bc.es:''}" data-lvl="${(_bc&&type==='d')?_bc.star:''}" data-aux="${_aux.join(',')}"`;
+    html+=`<div class="pal ${isCenter?'center':''} ${_ext?'ext':''}" ${_da} onclick="kiroPal(this)" style="cursor:pointer;">
       <div class="pal-markers">${mk}</div>
       <div class="pal-dir">${p.dir}</div>
       <div class="pal-trig">${p.tri}</div>
@@ -610,7 +640,8 @@ function renderChart(dateStr,h,data,type){
         ${door?`<div class="pal-door ${door.q}">${door.zh} ${door.en}</div>`:'<div></div>'}
         <div class="pal-num">${NUM[p.id]||''}</div>
       </div>
-      ${(data.HEX&&data.HEX[p.id])?`<div style="font-size:.5rem;color:#6a3a7a;text-align:center;margin-top:2px;">䷀ #${data.HEX[p.id].n} ${data.HEX[p.id].zh} ${data.HEX[p.id].en}</div>`:''}
+      ${_auxHtml}
+      ${(data.HEX&&data.HEX[p.id])?`<div style="font-size:.5rem;color:#6a3a7a;text-align:center;margin-top:2px;"><span style="font-size:.85rem;">${hexSym(data.HEX[p.id].n)}</span> #${data.HEX[p.id].n} ${data.HEX[p.id].zh} ${data.HEX[p.id].en}</div>`:''}
       ${(BC&&BC[p.id])?`<div style="font-size:.5rem;color:#2d5a8a;text-align:center;">${type==='d'?'★'+BC[p.id].star+' · ':''}${BC[p.id].zh} ${BC[p.id].es}</div>`:''}
       <div style="display:none">
       </div>
@@ -800,7 +831,7 @@ function renderFengShui(){
     const xk = xkData?xkData[pid]:[0,0,0];
     const isLS = pid === qmData.chiefPal;
 
-    html += `<div class="pal ${isCenter?'center':''}">
+    html += `<div class="pal ${isCenter?'center':''}" data-pid="${pid}" data-star="${star?star.en:''}" data-door="${door?door.en:''}" data-deity="${deity?deity.en:''}" data-hs="${hs}" data-es="${es}" onclick="kiroPal(this)" style="cursor:pointer;">
       ${isLS?'<div class="pal-markers"><span class="mk mk-ls">Lead</span></div>':''}
       <div class="pal-dir">${dir}</div>
       <div class="pal-trig" style="font-size:.45rem;color:var(--gold2);font-weight:700;">
@@ -1459,6 +1490,8 @@ function copyText(){
   else txt+='Tallo del dia: '+SE_R[d.dStem]+'\n';
   txt+='Lead Stem: '+SE_R[d.leadStem]+' | Envoy: '+d.envoy+' Door '+d.envoyPal.toUpperCase()+'\n';
   txt+='DE: '+(BR_R[d.de[0]]||'-')+' / '+(BR_R[d.de[1]]||'-')+' | JIA: '+d.chiefPal.toUpperCase()+'\n';
+  {const _b=cType==='h'?d.hBr:cType==='m'?monthPillar2[1]:cType==='y'?yearPillar2[1]:(d.dBranch||'');txt+='HS 馬星: '+(horsePal(_b)||'-').toUpperCase()+'\n';}
+  if(cType==='d'||isHour){const _n=nobleStars(d.dStem,d.dBranch,monthPillar2[1],isHour?d.hBr:null);txt+='Tian De 天德: '+(_n.td?'SI ('+_n.tdChar+')':'No')+' | Tian Yi 天乙 horas: '+_n.tyHours+(isHour&&_n.tyHourHit?' (esta hora)':'')+'\n';}
   txt+='Estructura: '+pol+' '+d.sNum+(d.fuYin?' - Fu Yin':'')+'\n';
   // Day constellation (28 Xiu) - shown for day and month charts
   if(cType==='d'||cType==='m'){
@@ -1536,6 +1569,175 @@ window.onload=()=>{
     plotAll();
   });
 };
+
+// ═══ LECTURA AL TOCAR (KIRO) ═══ textos breves de apoyo, enfoque Joey Yap
+const IN_STAR={
+ Grass:['蓬','Agua','Inauspiciosa','Riesgo, astucia y movimientos ocultos. Útil para estrategia y defensa; cuidado con engaños y pérdidas.'],
+ Grain:['芮','Tierra','Inauspiciosa','Problemas, enfermedad y estancamiento. Bueno para aprender o corregir errores; evita iniciar cosas importantes.'],
+ Destructor:['沖','Madera','Auspiciosa','Energía audaz y rápida. Rompe bloqueos, impulsa a competir y actuar; vigila la impaciencia.'],
+ Assistant:['輔','Madera','Auspiciosa','Educación, cultura y ayuda. Favorece estudiar, enseñar, asesorar y buscar apoyo de mentores.'],
+ Bird:['禽','Tierra','Auspiciosa','Estabilidad y centro. Favorece lo espiritual, la honestidad y los acuerdos firmes.'],
+ Heart:['心','Metal','Auspiciosa','Estrategia, liderazgo y sanación. Bueno para planificar, gestionar, negociar y temas de salud.'],
+ Pillar:['柱','Metal','Inauspiciosa','Crítica, disputa y ruptura. Útil para defenderse o hablar claro; evita confrontaciones innecesarias.'],
+ Ambassador:['任','Tierra','Auspiciosa','Constancia y responsabilidad. Favorece bienes raíces, acuerdos de largo plazo y trabajo paciente.'],
+ Hero:['英','Fuego','Inauspiciosa','Fama, visibilidad y emoción. Sirve para promocionarse y brillar; cuidado con la impulsividad y la apariencia.']};
+const IN_DOOR={
+ Open:['開','Metal','Auspiciosa','Apertura y oportunidades. Ideal para iniciar negocios, presentaciones y reuniones con autoridades.'],
+ Rest:['休','Agua','Auspiciosa','Descanso y relaciones. Favorece negociar en calma, conectar con personas y recuperar energía.'],
+ Life:['生','Tierra','Auspiciosa','Crecimiento y ganancia. Muy bueno para dinero, inversión, propiedades y proyectos nuevos.'],
+ Harm:['傷','Madera','Inauspiciosa','Competencia y fricción. Útil para cobrar, competir o vender con fuerza; puede traer conflicto.'],
+ Delusion:['杜','Madera','Moderada','Ocultar y proteger. Bueno para investigar, planificar en privado o retirarse; malo para mostrar.'],
+ Scenery:['景','Fuego','Moderada','Imagen y documentos. Favorece publicidad, exámenes y presentaciones; lo que se ve puede no ser todo.'],
+ Death:['死','Tierra','Inauspiciosa','Final y estancamiento. Sirve para cerrar ciclos o temas de tierra; evita iniciar o celebrar.'],
+ Fear:['驚','Metal','Inauspiciosa','Alarma e incertidumbre. Útil para presionar o hablar en público con cuidado; puede traer sustos y chismes.']};
+const IN_DEITY={
+ Chief:['符','Auspiciosa','Protección y autoridad','Apoyo de personas importantes; eleva y protege lo que hay en el palacio.'],
+ Snake:['蛇','Inauspiciosa','Ilusión y ansiedad','Preocupación, engaño o cosas que no son lo que parecen. Bueno para creatividad y lo intangible.'],
+ Moon:['陰','Auspiciosa','Ayuda oculta','Estrategia discreta, intuición y apoyo tras bambalinas. Favorece planes privados.'],
+ Harmony:['合','Auspiciosa','Unión y acuerdos','Favorece alianzas, contratos, sociedades y reconciliación.'],
+ Hook:['陳','Inauspiciosa','Retraso y enredos','Obstáculos, lentitud o temas legales. Pide paciencia y orden.'],
+ Phoenix:['雀','Inauspiciosa','Palabras y disputas','Chismes, discusiones o papeles; también buena para comunicar y escribir.'],
+ Tiger:['虎','Inauspiciosa','Fuerza y riesgo','Poder, presión o accidentes. Útil para imponerse; requiere prudencia.'],
+ Tortoise:['玄','Inauspiciosa','Engaño y lo oculto','Robo, mentiras o información escondida. Bueno para investigar con discreción.'],
+ Earth:['地','Auspiciosa','Recursos y estabilidad','Dinero, propiedad y bases firmes. Favorece organizar, sostener y construir con paciencia.'],
+ Heaven:['天','Auspiciosa','Expansión y ambición','Impulso hacia lo grande, viajes y crecimiento rápido. Favorece apuntar alto.']};
+const IN_STEM={
+ '甲':['Jia','Madera +','Liderazgo oculto; el gran árbol que se esconde bajo los Seis Yi.'],
+ '乙':['Yi','Madera −','Flexible y diplomática. Rodea obstáculos y negocia con suavidad (Luna, noble).'],
+ '丙':['Bing','Fuego +','Autoridad y brillo. Visibilidad, poder y apoyo del sol (noble).'],
+ '丁':['Ding','Fuego −','Inteligencia y guía. Ideas, esperanza y ayuda inesperada (Estrella, noble).'],
+ '戊':['Wu','Tierra +','Montaña: capital, estabilidad y protección. Representa recursos y respaldo.'],
+ '己':['Ji','Tierra −','Tierra de cultivo: oculta y paciente. Secretos, planificación y asuntos personales.'],
+ '庚':['Geng','Metal +','Obstáculo y dureza. Rivales, presión o bloqueos; también determinación.'],
+ '辛':['Xin','Metal −','Error y corrección. Problemas, castigos o detalles que pulir.'],
+ '壬':['Ren','Agua +','Movimiento y flujo. Viajes, cambios rápidos; puede traer descontrol.'],
+ '癸':['Gui','Agua −','Lluvia: lo oculto y sutil. Redes, secretos e intuición; puede estancar.']};
+const IN_PAL={n:['Agua','Sabiduría, carrera y comunicación; fluir y adaptarse.'],ne:['Tierra','Conocimiento, quietud y acumulación; bases y propiedades.'],e:['Madera','Crecimiento, salud y acción; iniciar y moverse.'],se:['Madera','Crecimiento, creatividad y expansión; iniciativa y planes nuevos.'],s:['Fuego','Fama, reconocimiento y visibilidad; mostrarse y celebrar.'],sw:['Tierra','Relaciones, cuidado y estabilidad; acuerdos y familia.'],w:['Metal','Disfrute, comunicación y ganancia; cerrar tratos.'],nw:['Metal','Autoridad, mentores y apoyo; liderazgo y viajes.'],c:['Tierra','Centro: equilibrio que conecta todos los palacios.']};
+const IN_CONST={1:['Auspiciosa','Comienzos afortunados: iniciar, construir, casarse y proyectos largos.'],2:['Inauspiciosa','Rigidez y disputas; mejor evitar ceremonias y asuntos legales.'],3:['Inauspiciosa','Bases inestables; cuidado con contratos y construcción.'],4:['Auspiciosa','Prosperidad y apoyo; bueno para casarse, mudarse y negocios.'],5:['Inauspiciosa','Emociones intensas y conflictos; prudencia en todo lo importante.'],6:['Auspiciosa','Continuidad y crecimiento; favorece construir y unir familias.'],7:['Auspiciosa','Viento a favor: construcción, cobros y recibir dinero.'],8:['Auspiciosa','El Emperador: riqueza, éxito y trámites importantes.'],9:['Inauspiciosa','Volátil y destructiva; evitar bodas y firmas.'],10:['Inauspiciosa','Introspectiva; mejor para estudiar que para celebrar.'],11:['Inauspiciosa','Vacío y pérdida; evitar inversiones y celebraciones.'],12:['Inauspiciosa','Peligro y altura; cuidado con viajes y riesgos.'],13:['Auspiciosa','Hogar y construcción; bueno para mudanzas y bodas.'],14:['Auspiciosa','Protección y estudio; favorece obras y cultura.'],15:['Inauspiciosa','Movimiento sin control; prudencia en entierros y obras.'],16:['Auspiciosa','Reunión y acumulación; bueno para casarse y construir.'],17:['Auspiciosa','Abundancia y almacén; favorece cosechas, negocios y bodas.'],18:['Inauspiciosa','Separación; mejor evitar bodas y aperturas.'],19:['Auspiciosa','La Red: atrapa oportunidades; bueno para construir y casarse.'],20:['Inauspiciosa','Palabras afiladas; cuidado con disputas y contratos.'],21:['Mixta','Guerrero: útil para competir y actuar; cauteloso en bodas.'],22:['Auspiciosa','El Pozo: recursos y sustento; favorece obras y siembra.'],23:['Inauspiciosa','Lo oculto y el luto; evitar celebraciones.'],24:['Inauspiciosa','Debilidad y pérdidas; prudencia con dinero y obras.'],25:['Inauspiciosa','Brillo pasajero; evitar iniciar proyectos largos.'],26:['Auspiciosa','Expansión y celebración; bueno para bodas y negocios.'],27:['Inauspiciosa','Alas: útil para escapar del peligro; mala para alinear puertas.'],28:['Auspiciosa','El Carruaje: tolerancia, acuerdos y viajes.']};
+const IN_HEX={1:'Fuerza creativa: liderar con constancia.',2:'Receptividad: apoyar, seguir y sostener.',3:'Dificultad inicial: perseverar y pedir ayuda.',4:'Inexperiencia: aprender con humildad.',5:'Espera: preparar y confiar en el momento.',6:'Conflicto: buscar mediación, no forzar.',7:'Disciplina: organizar y liderar un grupo.',8:'Unión: alianzas y apoyo mutuo.',9:'Pequeña contención: avanzar poco a poco.',10:'Conducta: pisar con cuidado y respeto.',11:'Paz y prosperidad: armonía entre arriba y abajo.',12:'Estancamiento: esperar y no forzar.',13:'Comunidad: trabajar con otros por una meta común.',14:'Gran posesión: abundancia bien administrada.',15:'Humildad: avanzar sin presumir.',16:'Entusiasmo: motivar y preparar.',17:'Seguimiento: adaptarse y seguir lo correcto.',18:'Corrección: reparar lo dañado.',19:'Acercamiento: oportunidad que llega.',20:'Contemplación: observar antes de actuar.',21:'Morder: resolver obstáculos con decisión.',22:'Gracia: cuidar la forma y la imagen.',23:'Desintegración: soltar lo que se cae.',24:'Retorno: un nuevo comienzo.',25:'Inocencia: actuar con sinceridad.',26:'Gran contención: acumular fuerza y conocimiento.',27:'Nutrición: cuidar lo que se alimenta y se dice.',28:'Gran exceso: carga pesada, actuar con equilibrio.',29:'Abismo: peligro repetido; mantener la fe.',30:'Fuego: claridad y adherirse a lo correcto.',31:'Influencia: atracción mutua.',32:'Duración: constancia en el tiempo.',33:'Retirada: retroceder a tiempo.',34:'Gran fuerza: poder con prudencia.',35:'Progreso: avance rápido y reconocimiento.',36:'Oscurecimiento: proteger la luz interior.',37:'Familia: orden en casa y en el equipo.',38:'Oposición: diferencias que pueden complementarse.',39:'Obstáculo: detenerse y buscar ayuda.',40:'Liberación: el problema se resuelve.',41:'Disminución: reducir para ganar.',42:'Aumento: crecimiento y beneficio.',43:'Resolución: decidir con firmeza.',44:'Encuentro: atracción inesperada; cuidado.',45:'Reunión: congregar personas y recursos.',46:'Ascenso: crecer paso a paso.',47:'Agotamiento: atrapado; conservar la calma.',48:'El pozo: fuente de recursos que hay que cuidar.',49:'Revolución: cambio necesario.',50:'El caldero: transformación y renovación.',51:'Trueno: sacudida que despierta; mantener la calma.',52:'Montaña: quietud y detenerse.',53:'Desarrollo gradual: avanzar paso a paso.',54:'Muchacha que se casa: posición secundaria; prudencia.',55:'Abundancia: plenitud que no dura; aprovechar.',56:'Viajero: estar de paso; discreción.',57:'Viento: influencia suave y constante.',58:'Lago: alegría y comunicación.',59:'Dispersión: disolver tensiones.',60:'Limitación: poner límites sanos.',61:'Sinceridad interior: confianza que convence.',62:'Pequeño exceso: atender los detalles.',63:'Ya cumplido: cuidar lo logrado.',64:'Aún no cumplido: casi listo; no apresurarse.'};
+const IN_ES={Grass:'Hierba',Grain:'Semilla',Destructor:'Destructor',Assistant:'Asistente',Bird:'Ave',Heart:'Corazón',Pillar:'Pilar',Ambassador:'Embajador',Hero:'Héroe',Open:'Abierta',Rest:'Descanso',Life:'Vida',Harm:'Daño',Delusion:'Engaño',Scenery:'Escenario',Death:'Muerte',Fear:'Miedo',Chief:'Jefe',Snake:'Serpiente',Moon:'Luna',Harmony:'Armonía',Hook:'Gancho',Phoenix:'Fénix',Tiger:'Tigre',Tortoise:'Tortuga',Earth:'Tierra',Heaven:'Cielo'};
+const _nm=k=>IN_ES[k]&&IN_ES[k]!==k?IN_ES[k]+' ('+k+')':k;
+function _q(t){const c=/Ausp/.test(t)?'#4a7c3f':(/Inaus/.test(t)?'#b04a32':'#b8860b');return `<span style="border:1px solid ${c};color:${c};border-radius:10px;padding:0 7px;font-size:.62rem;margin-left:6px;">${t}</span>`;}
+function _box(h){return `<div style="border:1px solid var(--pal-border);border-radius:10px;padding:9px 11px;margin:8px 0;background:var(--surface);">${h}</div>`;}
+function kiroPal(el){
+  const d=el.dataset; const pid=d.pid; let h='';
+  const pe=IN_PAL[pid]; const dir=pid.toUpperCase();
+  h+=`<div style="font-weight:700;color:var(--gold2);font-size:1rem;">${dir} · ${pe?pe[0]:''}</div><div style="font-style:italic;color:var(--ink2);font-size:.75rem;">Lectura del palacio</div>`;
+  if(d.deity&&IN_DEITY[d.deity]){const s=IN_DEITY[d.deity];h+=_box(`<div style="font-size:.6rem;letter-spacing:.1em;color:var(--ink3);">DEIDAD</div><div><b>${s[0]} ${_nm(d.deity)}</b>${(d.lvl!==''&&d.lvl!==undefined)?` <span style="background:#2d5a8a;color:#fff;border-radius:10px;padding:0 7px;font-size:.66rem;font-weight:700;">★${d.lvl}/7</span>`:''} ${_q(s[1])}</div>${(d.lvl!==''&&d.lvl!==undefined)?`<div style="font-size:.7rem;color:#2d5a8a;">Nivel de conexión con la deidad (7 Star Path): 0 = mínimo · 7 = máximo</div>`:''}<div style="font-style:italic;font-size:.75rem;color:var(--ink2);">${s[2]}</div><div style="font-size:.8rem;margin-top:3px;">${s[3]}</div>`);}
+  if(d.star&&IN_STAR[d.star]){const s=IN_STAR[d.star];h+=_box(`<div style="font-size:.6rem;letter-spacing:.1em;color:var(--ink3);">ESTRELLA</div><div><b>${s[0]} ${_nm(d.star)}</b> · ${s[1]} ${_q(s[2])}</div><div style="font-size:.8rem;margin-top:3px;">${s[3]}</div>`);}
+  if(d.door&&IN_DOOR[d.door]){const s=IN_DOOR[d.door];h+=_box(`<div style="font-size:.6rem;letter-spacing:.1em;color:var(--ink3);">PUERTA</div><div><b>${s[0]} ${_nm(d.door)}</b> · ${s[1]} ${_q(s[2])}</div><div style="font-size:.8rem;margin-top:3px;">${s[3]}</div>`);}
+  if(d.aux){const ks=d.aux.split(',').filter(k=>AUX_TXT[k]); if(ks.length)h+=_box(`<div style="font-size:.6rem;letter-spacing:.1em;color:var(--ink3);">ESTRELLAS AUXILIARES · ESTRUCTURAS</div>`+ks.map(k=>{const t=AUX_TXT[k];return `<div style="margin-top:5px;"><b style="color:${t[2]==='a'?'var(--heaven)':'#222'};">${t[0]}</b> ${t[1]} ${_q(t[2]==='a'?'Auspiciosa':'Inauspiciosa')}</div><div style="font-size:.8rem;">${t[3]}</div>`;}).join(''));}
+  if(pe)h+=_box(`<div style="font-size:.6rem;letter-spacing:.1em;color:var(--ink3);">ELEMENTO DEL PALACIO</div><div><b>${pe[0]}</b></div><div style="font-size:.8rem;margin-top:3px;">${pe[1]}</div>`);
+  const st=(s,lab)=>[...(s||'')].filter(c=>IN_STEM[c]).map(c=>`<div style="flex:1;min-width:130px;border:1px solid var(--pal-border);border-radius:8px;padding:6px 8px;"><div style="font-size:.58rem;letter-spacing:.1em;color:var(--ink3);">${lab}</div><div><b>${c} ${IN_STEM[c][0]}</b> · ${IN_STEM[c][1]}</div><div style="font-size:.76rem;">${IN_STEM[c][2]}</div></div>`).join('');
+  const sx=st(d.hs,'CIELO')+st(d.es,'TIERRA'); if(sx)h+=_box(`<div style="font-size:.6rem;letter-spacing:.1em;color:var(--ink3);">TRONCOS</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${sx}</div>`);
+  let b='';
+  if(d.hex&&IN_HEX[d.hex]){const U=TRI_INFO[d.up],L=TRI_INFO[d.lo];b+=`<div><span style="font-size:1.6rem;vertical-align:middle;">${hexSym(+d.hex)}</span> <b>#${d.hex} ${d.hexzh||''}</b> ${d.hexes||''}</div>${U&&L?`<div style="font-size:.78rem;color:var(--ink2);">Arriba ${U[0]} ${U[1]} ${U[2]} (estrella) · Abajo ${L[0]} ${L[1]} ${L[2]} (puerta)</div>`:''}<div style="font-size:.8rem;margin-bottom:5px;">${IN_HEX[d.hex]}</div>`;}
+  if(d.con&&IN_CONST[d.con]){const c=IN_CONST[d.con];b+=`<div><b>${d.conzh||''} ${d.cones||''}</b> ${_q(c[0])}</div><div style="font-size:.8rem;">${c[1]}</div>`;}
+  if(b)h+=_box(`<div style="font-size:.6rem;letter-spacing:.1em;color:var(--ink3);">BORDE · HEXAGRAMA Y CONSTELACIÓN</div>${b}`);
+  let m=document.getElementById('kiroSheet');
+  if(!m){m=document.createElement('div');m.id='kiroSheet';m.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:78vh;overflow:auto;background:var(--bg);border-top:2px solid var(--gold);border-radius:14px 14px 0 0;padding:14px 14px 22px;z-index:9999;box-shadow:0 -6px 24px rgba(0,0,0,.25);color:var(--ink);';document.body.appendChild(m);}
+  m.innerHTML=`<div style="text-align:right;"><span onclick="document.getElementById('kiroSheet').remove()" style="cursor:pointer;border:1px solid var(--gold);border-radius:50%;padding:2px 9px;color:var(--gold2);">✕</span></div>`+h;
+}
+
+
+// ═══ ESTRELLAS AUXILIARES / ESTRUCTURAS (Compendium JY, sección F) ═══
+// Columnas JY: tallo cielo, tallo tierra, puerta, estrella, deidad, palacio. a=auspiciosa (rojo), i=inauspiciosa (negro)
+const AUX_PAL={坎:'n',坤:'sw',震:'e',巽:'se',乾:'nw',兌:'w',艮:'ne',離:'s'};
+const AUX_TXT={
+ '龍返':['青龍返首','Dragón Verde Regresa','a','Muy favorable: progreso, ganancias y problemas que se resuelven rápido.'],
+ '跌穴':['飛鳥跌穴','Pájaro Cae en la Cueva','a','Gran fortuna: los planes fluyen, apoyo de personas nobles, buen momento para invertir.'],
+ '玉女':['玉女守門','Doncella de Jade Cuida la Puerta','a','Favorece relaciones, negociación y mediación.'],
+ '天遁':['天遁','Escape Celestial','a','Protección del cielo; favorece pedir, solicitar y avanzar.'],
+ '地遁':['地遁','Escape Terrenal','a','Bueno para construir, ocultar o asegurar bases.'],
+ '人遁':['人遁','Escape Humano','a','Bueno para buscar personas valiosas y reclutar.'],
+ '神遁':['神遁','Escape Divino','a','Apoyo espiritual; favorece rezar, pedir protección o resolver lo difícil.'],
+ '鬼遁':['鬼遁','Escape Fantasma','a','Favorece estrategia secreta, investigar o actuar sin ser visto.'],
+ '雲遁':['雲遁','Escape de Nube','a','Favorece pedir ayuda y que las cosas lleguen a tiempo.'],
+ '龍遁':['龍遁','Escape de Dragón','a','Favorece temas de agua, viajes y movilidad.'],
+ '風遁':['風遁','Escape de Viento','a','Favorece comunicación, difusión y persuasión.'],
+ '虎遁':['虎遁','Escape de Tigre','a','Favorece defenderse, poner límites y asegurar.'],
+ '日使':['日奇得使','Sol Recibe Enviado','a','El noble Yi se activa: apoyo y oportunidades.'],
+ '月使':['月奇得使','Luna Recibe Enviado','a','El noble Bing se activa: autoridad y apoyo.'],
+ '星使':['星奇得使','Estrella Recibe Enviado','a','El noble Ding se activa: ideas, guía y ayuda.'],
+ '日昇':['日奇昇殿','Sol Asciende','a','Yi en su palacio: brilla y se fortalece.'],
+ '月昇':['月奇昇殿','Luna Asciende','a','Bing en su palacio: poder y visibilidad.'],
+ '星昇':['星奇昇殿','Estrella Asciende','a','Ding en su palacio: inteligencia y prestigio.'],
+ '日旺':['日旺','Sol Próspero','a','Yi en lugar próspero: talentos bien usados, ascensos y crecimiento.'],
+ '月旺':['月旺','Luna Próspera','a','Bing en lugar próspero: estatus, éxito y riqueza.'],
+ '星旺':['星旺','Estrella Próspera','a','Ding en lugar próspero: reconocimiento y logros.'],
+ '真詐':['真詐','Engaño Real','a','Estrategia y discreción; útil para planes privados.'],
+ '重詐':['重詐','Engaño Doble','a','Estrategia oculta; ganancias por vías discretas.'],
+ '休詐':['休詐','Engaño Noble','a','Alianzas estratégicas y negociación inteligente.'],
+ '天假':['天假','Falso Celestial','a','Útil para presentaciones, imagen y pedir favores.'],
+ '地假':['地假','Falso Terrenal','a','Útil para ocultarse, esconder o investigar.'],
+ '人假':['人假','Falso Humano','a','Útil para atrapar al culpable o resolver engaños.'],
+ '神假':['神假','Falso Divino','a','Útil para rituales, entierros y temas espirituales.'],
+ '鬼假':['鬼假','Falso Fantasma','a','Útil para calmar, reflexionar y soltar lo negativo.'],
+ '相佐':['相佐格','Apoyo Absoluto','a','Gran apoyo de superiores y personas clave.'],
+ '權怡':['權怡','Poder Absoluto','a','Autoridad y respaldo; momento de liderar.'],
+ '昌氣':['天遇昌氣','Espíritu Próspero','a','Prosperidad y buena energía.'],
+ '花格':['雀含花','Gorrión con Flor','a','Buenas noticias y alegría.'],
+ '月轉':['星隨月轉','Estrella sigue a la Luna','a','Apoyo mutuo; las cosas fluyen.'],
+ '儀合':['奇儀相合','Armonía Noble','a','Combinación armoniosa de tallos; acuerdos.'],
+ '虎狂':['白虎猖狂','Tigre Blanco Furioso','i','Peligro, pérdidas o accidentes; prudencia.'],
+ '蛇嬌':['騰蛇妖嬌','Serpiente Enredada','i','Ansiedad, engaños y problemas legales.'],
+ '龍逃':['青龍逃走','Dragón Verde Escapa','i','Pérdida de dinero o de apoyo; cuidado con socios.'],
+ '雀投':['朱雀投江','Fénix Rojo cae al Agua','i','Malas noticias, documentos o disputas.'],
+ '熒白':['熒惑入白','Fuego entra al Metal','i','Ladrones o pérdidas que vienen de fuera.'],
+ '白熒':['太白入熒','Metal entra al Fuego','i','Enemigos o robos; mantener la guardia.'],
+ '刑格':['刑格','Estructura de Castigo','i','Conflictos legales, castigos o lesiones.'],
+ '戰格':['戰格','Estructura de Guerra','i','Competencia dura y enfrentamientos.'],
+ '奇格':['奇格','Estructura Noble Bloqueada','i','Obstáculo sobre los nobles: retrasos y bloqueos.'],
+ '大格':['大格','Gran Estructura','i','Obstáculos grandes; mejor no forzar.'],
+ '小格':['小格','Estructura Pequeña','i','Bloqueos menores y estancamiento.'],
+ '年格':['年格','Estructura del Año','i','Obstáculo para asuntos del año o de mayores.'],
+ '月格':['月格','Estructura del Mes','i','Obstáculo para asuntos del mes o de pares.'],
+ '日格':['日格','Estructura del Día','i','Obstáculo para la persona (tallo del día).'],
+ '時格':['時格','Estructura de la Hora','i','Obstáculo para el asunto o el resultado.'],
+ '飛宮':['天乙飛宮','Palacio Volador','i','Cambios inesperados; cuidado al actuar.'],
+ '伏宮':['天乙伏宮','Palacio Oculto','i','Peligro escondido; no avanzar sin revisar.'],
+ '日墓':['乙奇入墓','Sol en la Tumba','i','El noble Yi pierde fuerza.'],
+ '月墓':['丙奇入墓','Luna en la Tumba','i','El noble Bing pierde fuerza.'],
+ '星墓':['丁奇入墓','Estrella en la Tumba','i','El noble Ding pierde fuerza.'],
+ '受制':['三奇受制','Nobles Controlados','i','Los nobles quedan limitados.'],
+ '擊刑':['六儀擊刑','Castigo de los Seis Yi','i','Conflictos, castigos o accidentes.']};
+function auxStructures(o){ // o:{hs,es,door,deity,pid,lead,ys,ms,ds,hstem,envoyPal}
+  const H=[...(o.hs||'')], E=[...(o.es||'')], has=(arr,s)=>[...s].some(c=>arr.includes(c));
+  const inP=(...pp)=>pp.map(x=>AUX_PAL[x]).includes(o.pid);
+  const dr=o.door||'', dy=o.deity||'', L=o.lead, out=[];
+  const pair=(h,e)=>has(H,h)&&has(E,e);
+  if(has(H,'戊'+(L||''))&&has(E,'丙'))out.push('龍返');
+  if(has(H,'丙')&&(has(E,L)||has(E,'戊')))out.push('跌穴');
+  if(has(H,'丁')&&o.pid===o.envoyPal)out.push('玉女');
+  if(has(H,'丙')&&dr==='Life'&&(has(E,'丁')||has(E,'戊')))out.push('天遁');
+  if(has(H,'乙')&&has(E,'己')&&dr==='Open')out.push('地遁');
+  if(has(H,'丁')&&dr==='Rest'&&dy==='Moon')out.push('人遁');
+  if((has(H,'丙')&&dr==='Life'&&dy==='Heaven')||(has(H,'乙')&&dr==='Rest'&&dy==='Heaven'))out.push('神遁');
+  if(has(H,'乙丁')&&dr==='Delusion'&&dy==='Earth')out.push('鬼遁');
+  if((has(H,'乙')&&has(E,'辛')&&['Rest','Life','Open'].includes(dr))||(has(H,'乙')&&['Rest','Open'].includes(dr)&&inP('坤')))out.push('雲遁');
+  if((has(H,'乙')&&['Rest','Life','Open'].includes(dr)&&inP('坎'))||(has(H,'乙')&&dr==='Open'&&inP('乾')))out.push('龍遁');
+  if((has(H,'乙')&&['Rest','Life','Open'].includes(dr)&&inP('巽'))||(has(H,'丙')&&dr==='Open'&&inP('巽')))out.push('風遁');
+  if((has(H,'乙')&&['Rest','Life'].includes(dr)&&inP('艮'))||(has(H,'辛')&&dr==='Life'&&inP('艮'))||(has(H,'庚')&&dr==='Open'&&inP('兌')))out.push('虎遁');
+  if(has(H,'乙')&&inP('乾','離'))out.push('日使'); if(has(H,'丙')&&inP('坎','坤'))out.push('月使'); if(has(H,'丁')&&inP('巽','艮'))out.push('星使');
+  if(has(H,'乙')&&inP('震'))out.push('日昇'); if(has(H,'丙')&&inP('離'))out.push('月昇'); if(has(H,'丁')&&inP('兌'))out.push('星昇');
+  if(has(H,'乙')&&inP('巽','坎'))out.push('日旺'); if(has(H,'丙')&&inP('巽','震'))out.push('月旺'); if(has(H,'丁')&&inP('巽','離'))out.push('星旺');
+  if(has(H,'乙丙丁')&&['Rest','Life','Open'].includes(dr)){ if(dy==='Moon')out.push('真詐'); if(dy==='Earth')out.push('重詐'); if(dy==='Harmony')out.push('休詐'); }
+  if(has(H,'乙丙丁')&&dr==='Scenery'&&dy==='Heaven')out.push('天假');
+  if(has(H,'壬')&&dr==='Fear'&&dy==='Heaven')out.push('人假');
+  if(has(H,'丁己癸')&&['Harmony','Moon','Earth'].includes(dy)){ if(dr==='Delusion')out.push('地假'); if(dr==='Harm')out.push('神假'); if(dr==='Death')out.push('鬼假'); }
+  if(L&&has(H,'乙丙丁')&&has(E,L))out.push('權怡');
+  if(L&&has(H,L)&&has(E,'乙丙丁'))out.push('相佐');
+  if(pair('丁','乙'))out.push('昌氣'); if(pair('丙','乙'))out.push('花格'); if(pair('丁','丙'))out.push('月轉');
+  if(pair('乙','庚')||pair('丙','辛')||pair('丁','壬')||pair('戊','癸'))out.push('儀合');
+  if(pair('辛','乙'))out.push('虎狂'); if(pair('癸','丁'))out.push('蛇嬌'); if(pair('乙','辛'))out.push('龍逃'); if(pair('丁','癸'))out.push('雀投');
+  if(pair('丙','庚'))out.push('熒白'); if(pair('庚','丙'))out.push('白熒');
+  if(pair('庚','己'))out.push('刑格'); if(pair('庚','庚'))out.push('戰格'); if(pair('庚','乙丁'))out.push('奇格'); if(pair('庚','癸'))out.push('大格'); if(pair('庚','壬'))out.push('小格');
+  if(L&&has(H,L)&&has(E,'庚'))out.push('飛宮'); if(L&&has(H,'庚')&&has(E,L))out.push('伏宮');
+  if(has(H,'乙')&&inP('乾','坤'))out.push('日墓'); if(has(H,'丙')&&inP('乾'))out.push('月墓'); if(has(H,'丁')&&inP('艮'))out.push('星墓');
+  if((has(H,'戊')&&inP('震'))||(has(H,'己')&&inP('坤'))||(has(H,'庚')&&inP('艮'))||(has(H,'辛')&&inP('離'))||(has(H,'壬癸')&&inP('巽')))out.push('擊刑');
+  return [...new Set(out)];
+}
+
 </script>
 </body>
 </html>
