@@ -558,7 +558,10 @@ const TIAN_DE={'寅':'丁','卯':'申','辰':'壬','巳':'辛','午':'亥','未'
 const TIAN_YI={'甲':'丑未','戊':'丑未','庚':'丑未','乙':'子申','己':'子申','丙':'亥酉','丁':'亥酉','辛':'寅午','壬':'卯巳','癸':'卯巳'};
 function _brHours(b){const i='子丑寅卯辰巳午未申酉戌亥'.indexOf(b);const st=(i*2+23)%24;return b+' '+String(st).padStart(2,'0')+'–'+String((st+2)%24).padStart(2,'0');}
 function nobleStars(dStem,dBr,mBr,hBr){const c=TIAN_DE[mBr]||'';const ty=TIAN_YI[dStem]||'';
-  return {tdChar:c,td:c&&(c===dStem||c===dBr),tyHours:ty.split('').map(_brHours).join(' · '),tyHourHit:!!hBr&&ty.includes(hBr),zDay:'卯巳'.includes(dBr),zHour:!!hBr&&'卯巳'.includes(hBr)};}
+  const _ss='寅卯辰'.includes(mBr)?'戊寅':'巳午未'.includes(mBr)?'甲午':'申酉戌'.includes(mBr)?'戊申':'甲子';
+  const _yd=({'寅':'丙','午':'丙','戌':'丙','申':'壬','子':'壬','辰':'壬','亥':'甲','卯':'甲','未':'甲','巳':'庚','酉':'庚','丑':'庚'})[mBr]||'';
+  const _gd=({'寅':'子','申':'子','卯':'寅','酉':'寅','辰':'辰','戌':'辰','巳':'午','亥':'午','子':'申','午':'申','丑':'戌','未':'戌'})[mBr]||'';
+  return {she:dStem+dBr===_ss,jian:dBr===mBr,qinglong:dBr===_gd,yueDe:dStem===_yd,ydChar:_yd,tdChar:c,td:c&&(c===dStem||c===dBr),tyHours:ty.split('').map(_brHours).join(' · '),tyHourHit:!!hBr&&ty.includes(hBr),zDay:'卯巳'.includes(dBr),zHour:!!hBr&&'卯巳'.includes(hBr)};}
 function renderChart(dateStr,h,data,type){
   const{isYin,sNum,EP,HP,DP,SP,DEP,leadStem,chiefPal,leadEarthPal,dStem,dBranch,dPillar,dRoman,dAnimal,hStem,hBr,de,dePals,envoy,envoyPal,fuYin,sKey}=data;
   const BC=['d','h','m','y'].includes(type)?borderConstellations(dateStr,type,h):null;
@@ -608,7 +611,7 @@ function renderChart(dateStr,h,data,type){
   </div>`;
 
   if(type==='d'||type==='h'){ const _nb=nobleStars(dStem,dBranch,_mpPillar[1],type==='h'?hBr:null);
-    html+=`<div class="infobar" translate="no" style="margin-top:-4px;"><div class="ib"><span class="ib-l">天德 Virtud Celestial (Alfa)</span><span class="ib-v" style="color:${_nb.td?'var(--heaven)':'var(--ink2)'}">${_nb.td?'✅ Activa hoy ('+_nb.tdChar+')':'No hoy (es '+_nb.tdChar+')'}</span></div><div class="ib"><span class="ib-l">天乙 Noble Celestial (Alfa) · horas</span><span class="ib-v">${_nb.tyHours}${type==='h'?(_nb.tyHourHit?' · ✅ esta hora':''):''}</span></div><div class="ib"><span class="ib-l">Noble personal Zulema (壬→卯巳)</span><span class="ib-v" style="color:${_nb.zDay||_nb.zHour?'var(--heaven)':'var(--ink2)'}">${_nb.zDay?'✅ día':''}${_nb.zHour?' ✅ hora':''}${!_nb.zDay&&!_nb.zHour?'—':''}</span></div></div>`; }
+    html+=`<div class="infobar" translate="no" style="margin-top:-4px;"><div class="ib"><span class="ib-l">天德 Virtud Celestial (Alfa)</span><span class="ib-v" style="color:${_nb.td?'var(--heaven)':'var(--ink2)'}">${_nb.td?'✅ Activa hoy ('+_nb.tdChar+')':'No hoy (es '+_nb.tdChar+')'}</span></div>${_nb.she?'<div class="ib"><span class="ib-l">Ω 天赦 Perdón Celestial (Omega)</span><span class="ib-v" style="color:var(--heaven)">✅ Activo hoy</span></div>':''}${_nb.jian?'<div class="ib"><span class="ib-l">建 Oficial Establece (Alfa)</span><span class="ib-v" style="color:var(--heaven)">✅ Hoy</span></div>':''}${_nb.qinglong?'<div class="ib"><span class="ib-l">青龍 Dragón Verde · camino amarillo (Alfa)</span><span class="ib-v" style="color:var(--heaven)">✅ Hoy</span></div>':''}<div class="ib"><span class="ib-l">月德 Virtud del Mes</span><span class="ib-v" style="color:${_nb.yueDe?'var(--heaven)':'var(--ink2)'}">${_nb.yueDe?'✅ Activa hoy ('+_nb.ydChar+')':'No hoy (es '+_nb.ydChar+')'}</span></div><div class="ib"><span class="ib-l">天乙 Noble Celestial (Alfa) · horas</span><span class="ib-v">${_nb.tyHours}${type==='h'?(_nb.tyHourHit?' · ✅ esta hora':''):''}</span></div><div class="ib"><span class="ib-l">Noble personal Zulema (壬→卯巳)</span><span class="ib-v" style="color:${_nb.zDay||_nb.zHour?'var(--heaven)':'var(--ink2)'}">${_nb.zDay?'✅ día':''}${_nb.zHour?' ✅ hora':''}${!_nb.zDay&&!_nb.zHour?'—':''}</span></div></div>`; }
   html+=`<div class="top-compass"><div class="tc">SE · Xun 巽</div><div class="tc">S · Li 離</div><div class="tc">SW · Kun 坤</div></div>`;
   html+=`<div class="grid9">`;
   for(const p of PALACES){
@@ -1491,7 +1494,7 @@ function copyText(){
   txt+='Lead Stem: '+SE_R[d.leadStem]+' | Envoy: '+d.envoy+' Door '+d.envoyPal.toUpperCase()+'\n';
   txt+='DE: '+(BR_R[d.de[0]]||'-')+' / '+(BR_R[d.de[1]]||'-')+' | JIA: '+d.chiefPal.toUpperCase()+'\n';
   {const _b=cType==='h'?d.hBr:cType==='m'?monthPillar2[1]:cType==='y'?yearPillar2[1]:(d.dBranch||'');txt+='HS 馬星: '+(horsePal(_b)||'-').toUpperCase()+'\n';}
-  if(cType==='d'||isHour){const _n=nobleStars(d.dStem,d.dBranch,monthPillar2[1],isHour?d.hBr:null);txt+='Tian De 天德: '+(_n.td?'SI ('+_n.tdChar+')':'No')+' | Tian Yi 天乙 horas: '+_n.tyHours+(isHour&&_n.tyHourHit?' (esta hora)':'')+'\n';}
+  if(cType==='d'||isHour){const _n=nobleStars(d.dStem,d.dBranch,monthPillar2[1],isHour?d.hBr:null);txt+=(_n.she?'Tian She 天赦 (Omega): SI\n':'')+(_n.jian?'Establece 建 (Alfa): SI\n':'')+(_n.qinglong?'Dragon Verde 青龍 (Alfa): SI\n':'')+'Yue De 月德: '+(_n.yueDe?'SI':'No')+'\n';txt+='Tian De 天德: '+(_n.td?'SI ('+_n.tdChar+')':'No')+' | Tian Yi 天乙 horas: '+_n.tyHours+(isHour&&_n.tyHourHit?' (esta hora)':'')+'\n';}
   txt+='Estructura: '+pol+' '+d.sNum+(d.fuYin?' - Fu Yin':'')+'\n';
   // Day constellation (28 Xiu) - shown for day and month charts
   if(cType==='d'||cType==='m'){
